@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.focustimer'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.focustimer.session'
+        minSdk 26
+        targetSdk 34
+        versionCode 55
+        versionName '5.5'
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,365 @@
+<body>
+<div class="app" id="app">
+
+  <!-- ==================== СТАРТ ==================== -->
+  <section id="screen-start" class="screen">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Таймер фокуса · v5.5</div>
+        <h1>Сессия</h1>
+      </div>
+      <div class="hero-actions">
+        <button class="icon-btn" id="btn-open-profile" aria-label="Профиль и статистика" title="Профиль">◎</button>
+        <button class="icon-btn" id="btn-open-settings" aria-label="Настройки" title="Настройки">⚙︎</button>
+        <button class="icon-btn" id="btn-stealth" aria-label="Скрыть экран" title="Скрыть (Esc)">▾</button>
+      </div>
+    </header>
+
+    <div class="status-row">
+      <span class="chip" id="chip-cal"><i></i><span></span></span>
+      <span class="chip info" id="chip-feel"><i></i><span></span></span>
+    </div>
+
+    <div class="card">
+      <div class="seg" id="seg-mode">
+        <button data-runmode="infinite">Сессия</button>
+        <button data-runmode="calibration">Калибровка</button>
+      </div>
+      <p class="note" id="mode-note"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">С чего начинаешь</div>
+      <div class="warm-grid">
+        <button class="warm-btn" data-warmth="0"><b>Холодный</b><span>с нуля</span><div class="bar"><i style="width:5%"></i></div></button>
+        <button class="warm-btn" data-warmth="1"><b>Слегка тёплый</b><span>~3 из 10</span><div class="bar"><i style="width:30%"></i></div></button>
+        <button class="warm-btn" data-warmth="2"><b>Разогрет</b><span>~5 из 10</span><div class="bar"><i style="width:55%"></i></div></button>
+        <button class="warm-btn" data-warmth="3"><b>Почти на краю</b><span>~8, сначала остынем</span><div class="bar"><i style="width:85%"></i></div></button>
+      </div>
+    </div>
+
+    <details class="card scale-help">
+      <summary class="card-h">Шкала 1–10 и «лестница»</summary>
+      <div class="sh-rows">
+        <div><b>1–3</b><span>спокойно, интерес, первое тепло</span></div>
+        <div><b>4–5</b><span>возбуждение ровно растёт, всё под контролем</span></div>
+        <div><b>6–7</b><span>сильно, ритм хочется ускорить, но стоп даётся легко</span></div>
+        <div class="o"><b>8</b><span>подход: таз напрягается, дыхание чаще → «Близко»</span></div>
+        <div class="r"><b>9</b><span>край: ещё пара движений — и всё → «На краю», стоп</span></div>
+        <div class="r"><b>10</b><span>оргазм — точка невозврата пройдена</span></div>
+      </div>
+      <p class="note">Сессия идёт волнами: вверх до 7 → отпустить до 4 → до 8 → до 5 → дальше подходы к 9 с отдыхом до 5–6. Каждый пик выше, но впадина тоже поднимается. Синяя метка на шкале в паузе — до куда остыть.</p>
+    </details>
+
+    <div class="card" id="plan-card">
+      <div class="card-h">План по твоей модели <b id="plan-time"></b></div>
+      <div class="plan-steps" id="plan-steps"></div>
+      <div class="plan-legend"><span id="plan-left"></span><span id="plan-right"></span></div>
+      <p class="note" id="plan-note"></p>
+    </div>
+
+    <button class="cta" id="btn-start">Начать</button>
+
+    <div class="mini-stats">
+      <div class="stat"><b id="st-practice">0 мин</b><span>практика</span></div>
+      <div class="stat"><b id="st-edges">0</b><span>подходов</span></div>
+      <div class="stat"><b id="st-streak">0</b><span>чистых подряд</span></div>
+    </div>
+    <div id="test-out" class="card hidden" style="margin-top:12px"></div>
+  </section>
+
+  <!-- ==================== ИГРА ==================== -->
+  <section id="screen-game" class="screen hidden">
+    <div class="g-top" id="g-top">
+      <div class="g-meta"><span id="g-time">00:00</span><span class="stage-pill" id="g-stage">—</span></div>
+      <div class="g-actions">
+        <button class="pill" id="btn-dry">Сухой</button>
+        <button class="pill" id="btn-pause">Пауза</button>
+        <button class="pill" id="btn-hide" title="Скрыть (Esc)">▾</button>
+      </div>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg id="gauge" viewBox="-26 -8 352 223" aria-hidden="true">
+        <g id="gz"></g>
+        <path id="g-arc" fill="none" stroke-width="16" stroke-linecap="round"></path>
+        <g id="g-marks"></g>
+      </svg>
+      <div class="gauge-center">
+        <div class="g-pct" id="g-pct">1.0<small>/10</small></div>
+        <div class="g-scale" id="g-scale">спокойно</div>
+        <div class="g-timer" id="g-timer"></div>
+      </div>
+      <div class="beat" id="g-beat"></div>
+    </div>
+
+    <div class="cmd">
+      <div class="badge" id="g-badge">—</div>
+      <h2 id="g-cmd">—</h2>
+      <p id="g-sub"></p>
+    </div>
+
+    <div id="breath" class="breath hidden">
+      <div class="br-ball" id="br-ball"></div>
+      <div class="br-txt"><b id="br-word">Вдох</b><span id="br-hint">носом, живот вперёд, таз мягкий</span></div>
+    </div>
+
+    <div id="feel-prompt" class="feel-prompt hidden">
+      <div class="fp-h"><span>Сверка: где ты сейчас по шкале?</span><button id="fp-skip">пропустить</button></div>
+      <div class="fp-row">
+        <button data-feel="3">3</button><button data-feel="4">4</button><button data-feel="5">5</button>
+        <button data-feel="6">6</button><button data-feel="7">7</button><button data-feel="8">8</button><button data-feel="9">9</button>
+      </div>
+      <div class="fp-bar"><i id="fp-timer"></i></div>
+    </div>
+
+    <div class="dock">
+      <div id="dock-go" class="two">
+        <button class="thumb t-near" id="btn-near">БЛИЗКО<small id="btn-near-sub">это 8 из 10</small></button>
+        <button class="thumb t-edge" id="btn-edge">НА КРАЮ<small>стоп и отдых</small></button>
+      </div>
+      <div id="dock-dozhim" class="hidden">
+        <button class="thumb t-edge" id="btn-dozhim-edge" style="width:100%">НА КРАЮ — СТОП<small>дожим: держи грань</small></button>
+      </div>
+      <div id="dock-stop" class="hidden">
+        <button class="thumb t-ready" id="btn-ready">ГОТОВ<small id="btn-ready-sub">остыл — дальше</small></button>
+        <p class="helper" id="stop-helper">Ушли подёргивания, дыхание ровное — жми «Готов»</p>
+        <div id="rest-check" class="rest-check hidden">
+          <div class="rc-h" id="rc-h">Остыл до 4?</div>
+          <div class="rc-row">
+            <button id="rc-no">Ещё нет<small>горячо</small></button>
+            <button id="rc-yes" class="y">Да<small>поехали</small></button>
+            <button id="rc-low">Уже ниже<small>давно</small></button>
+          </div>
+          <div class="fp-bar"><i id="rc-timer"></i></div>
+        </div>
+      </div>
+      <div id="dock-drytry" class="hidden">
+        <button class="thumb t-dry t-squeeze" id="btn-squeeze">ЖМУ<small id="btn-squeeze-sub">первый толчок — сразу сюда</small></button>
+        <div class="dry-lim"><span>Граница сухого</span><button class="adj sm" id="btn-dry-minus" aria-label="Раньше">−</button><b id="dry-lim-val">9.5</b><button class="adj sm" id="btn-dry-plus" aria-label="Позже">+</button></div>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn2" id="btn-dry-abort">Стоп, не идёт</button>
+          <button class="btn2" id="btn-dry-edge">Просто край</button>
+        </div>
+      </div>
+      <div id="dock-dry" class="hidden">
+        <div class="hold-meter"><i id="hold-bar"></i></div>
+        <p class="helper" id="dry-helper">Сжимай со всей силы. Дыши коротко, не задерживай.</p>
+      </div>
+    </div>
+
+    <div class="card adjust">
+      <div class="adj-h"><span>Я чувствую</span><b id="adj-val">—</b><button class="link hidden" id="btn-adj-reset">сбросить поправку</button></div>
+      <div class="adj-row">
+        <button class="adj" id="btn-adj-minus" aria-label="Меньше">−</button>
+        <input type="range" id="adj-range" min="1" max="10" step="0.1" value="1" aria-label="Текущее ощущение 1–10" />
+        <button class="adj" id="btn-adj-plus" aria-label="Больше">+</button>
+      </div>
+      <div class="caption" id="g-caption"></div>
+    </div>
+
+    <div class="footer-row">
+      <button id="btn-finish">Завершить</button>
+      <button class="fail" id="btn-failed">Сорвался</button>
+    </div>
+  </section>
+
+  <!-- ==================== ИТОГ ==================== -->
+  <section id="screen-result" class="screen hidden">
+    <div class="card">
+      <div class="res-head">
+        <div class="kicker" id="res-kicker">СЕССИЯ СОХРАНЕНА</div>
+        <h2 id="res-title">Отличный контроль</h2>
+        <p id="res-desc"></p>
+      </div>
+      <div class="banner hidden" id="res-banner"></div>
+    </div>
+    <div class="grid4" style="margin-bottom:12px">
+      <div class="stat"><b id="res-time">00:00</b><span>время</span></div>
+      <div class="stat"><b id="res-edges">0</b><span>подходов</span></div>
+      <div class="stat"><b id="res-peak">—</b><span>пик разогр.</span></div>
+      <div class="stat"><b id="res-feel">—</b><span>сверка</span></div>
+    </div>
+    <div class="card chart">
+      <div class="card-h">Накал по ходу сессии</div>
+      <svg id="res-chart" viewBox="0 0 340 170"></svg>
+      <div class="chart-legend">
+        <span><i style="background:rgba(251,191,36,.35)"></i>разогрев</span>
+        <span><i style="background:rgba(244,63,94,.35)"></i>подход к краю</span>
+        <span><i style="background:rgba(96,165,250,.3)"></i>отдых</span>
+        <span><i style="background:var(--violet)"></i>твоя сверка</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Подходы</div>
+      <div id="res-cycles"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Модель после сессии</div>
+      <div class="kv">
+        <div class="stat"><b id="res-mean">—</b><span>до края с нуля</span></div>
+        <div class="stat"><b id="res-recover">—</b><span>остывание</span></div>
+        <div class="stat"><b id="res-k">—</b><span>форма кривой</span></div>
+        <div class="stat"><b id="res-gamma">—</b><span>накопление</span></div>
+      </div>
+      <p class="note" id="res-feel-note"></p>
+    </div>
+    <div class="grid2">
+      <button class="btn2" id="btn-res-menu">В меню</button>
+      <button class="cta" id="btn-res-new" style="margin:0;min-height:52px">Новая сессия</button>
+    </div>
+  </section>
+
+  <!-- ==================== МАСКИРОВКА ==================== -->
+  <section id="screen-stealth" class="screen hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:14px"><b>Системный монитор</b><button class="pill" id="btn-stealth-return">Вернуться</button></div>
+      <div class="sys-m"><div class="row"><span>Процессор</span><span>14%</span></div><div class="sys-bar"><i style="width:14%"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Память</span><span>4.2 / 16 ГБ</span></div><div class="sys-bar"><i style="width:26%;background:var(--green)"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Диск</span><span>8%</span></div><div class="sys-bar"><i style="width:8%;background:var(--violet)"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Температура</span><span>41°C</span></div><div class="sys-bar"><i style="width:41%;background:var(--amber)"></i></div></div>
+      <p class="note" style="text-align:center">Службы стабильны. Двойной тап, «Вернуться» или Esc.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== НАСТРОЙКИ ==================== -->
+<div class="sheet hidden" id="sheet-settings">
+  <div class="sheet-box">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><h3>Настройки</h3><button class="icon-btn" data-close-sheet>✕</button></div>
+
+    <div class="sec-t">Подходы к краю</div>
+    <div class="card">
+      <div class="seg small" id="seg-diff">
+        <button data-difficulty="easy">Лёгкая</button><button data-difficulty="normal">Нормальная</button><button data-difficulty="hard">Сложная</button>
+      </div>
+      <p class="note" id="diff-note"></p>
+      <div class="card-h" style="margin-top:14px">Сколько подходов <b id="edges-label"></b></div>
+      <div class="chips" id="chips-edges"></div>
+    </div>
+
+    <div class="sec-t">Разогрев</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Потолок разогрева<small>выше разогрев не поведёт</small></span><b id="ceil-label">8.0 / 10</b></div>
+      <input type="range" id="range-ceil" min="65" max="92" step="1" />
+      <div class="range-legend"><span>65% мягко</span><span>92% у края</span></div>
+      <div class="card-h" style="margin-top:12px">Ступеней <b id="steps-label"></b></div>
+      <div class="chips" id="chips-steps"></div>
+    </div>
+
+    <div class="sec-t">Тренировка</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Сверка шкалы<small>раз за подход спрошу «где ты» и сравню с моделью</small></span><button class="switch" id="sw-train"></button></div>
+      <div class="row"><span class="lbl">Метроном задаёт темп<small>иначе — свой темп</small></span><button class="switch" id="sw-pace"></button></div>
+      <div class="row"><span class="lbl">Режим «Сухой»<small>попытка сухого оргазма после разогрева краями</small></span><button class="switch" id="sw-dry"></button></div>
+      <div id="dry-box">
+        <div class="row" style="margin-top:8px"><span class="lbl">Граница сухого<small id="dry-learn">учится по попыткам</small></span><b id="dry-label">9.5</b></div>
+        <input type="range" id="range-dry" min="92" max="115" step="1" />
+        <div class="row" style="margin-top:2px"><small class="note">← раньше (меньше протечек) · позже (сильнее волна) →</small><button class="link hidden" id="btn-dry-reset">вернуть выученную</button></div>
+        <div class="row" style="margin-top:8px"><span class="lbl">Попытка после<small>сколько обычных краёв сначала</small></span></div>
+        <div class="seg" id="seg-dryafter"><button data-dryafter="1">1 край</button><button data-dryafter="2">2 края</button><button data-dryafter="3">3 края</button></div>
+        <button class="btn2" id="btn-kegel" style="width:100%;margin-top:10px">Тренировка мышцы · 3 мин</button>
+        <p class="note" style="margin-top:8px">Без сильной мышцы сухой не выйдет: нужно 4–6 недель ежедневных кегелей. Не дави на промежность пальцами. Обычная разрядка — минимум раз в 2–3 дня после сухих сессий. Мутная моча после попытки = ушло в мочевой пузырь, жми раньше и не форсируй.</p>
+      </div>
+      <div class="card-h" style="margin-top:12px">Напоминание</div>
+      <div class="chips" id="chips-rem">
+        <button data-rem="0">выкл</button><button data-rem="15">15 мин</button><button data-rem="20">20 мин</button><button data-rem="30">30 мин</button>
+      </div>
+    </div>
+
+    <div class="sec-t">Сигналы</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Звук</span><button class="switch" id="sw-sound"></button></div>
+      <div class="row"><span class="lbl">Голос<small id="voice-sub">русский голос устройства</small></span><button class="switch" id="sw-voice"></button></div>
+      <div class="row"><span class="lbl">Вибрация<small id="vibro-sub"></small></span><button class="switch" id="sw-vibro"></button></div>
+    </div>
+
+    <div class="sec-t">Данные</div>
+    <div class="card">
+      <p class="note" style="margin:0 0 10px">Всё хранится только в этом браузере. Делай экспорт — при очистке данных сайта или в инкогнито профиль пропадёт.</p>
+      <div class="btn-row">
+        <button id="btn-export">Скачать бэкап</button>
+        <button id="btn-copy">Скопировать код</button>
+        <button id="btn-import">Импорт файла</button>
+        <button id="btn-paste">Вставить код</button>
+      </div>
+      <input type="file" id="input-file" accept=".json,application/json" class="hidden" />
+      <div id="paste-box" class="hidden">
+        <textarea id="paste-area" spellcheck="false" placeholder='{"version":5,"settings":…,"profile":…}'></textarea>
+        <p class="err hidden" id="paste-err"></p>
+        <button class="btn-line" id="btn-restore" style="margin-top:8px">Восстановить</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="btn-reset-settings">Сбросить настройки</button>
+        <button class="danger" id="btn-wipe">Стереть всё</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ПРОФИЛЬ ==================== -->
+<div class="sheet hidden" id="sheet-profile">
+  <div class="sheet-box">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><h3>Твоя модель</h3><button class="icon-btn" data-close-sheet>✕</button></div>
+    <div class="kv">
+      <div class="stat"><b id="pf-mean">—</b><span>до края с нуля</span></div>
+      <div class="stat"><b id="pf-sigma">—</b><span>разброс</span></div>
+      <div class="stat"><b id="pf-recover">—</b><span>остывание</span></div>
+      <div class="stat"><b id="pf-k">—</b><span>форма кривой k</span></div>
+      <div class="stat"><b id="pf-feel">—</b><span>чувство шкалы</span></div>
+      <div class="stat"><b id="pf-anchors">0</b><span>точных замеров</span></div>
+    </div>
+    <p class="note" id="pf-feel-note"></p>
+    <div class="sec-t">Как читать шкалу</div>
+    <div class="card">
+      <ol class="guide">
+        <li><b>3–5</b> · разогрев: дыхание глубокое, таз мягкий.</li>
+        <li><b>5–7</b> · плато: тепло нарастает, полный контроль.</li>
+        <li><b>7–8.2</b> · подход (≈75–90%): живот мягкий, темп ровный.</li>
+        <li><b>8.2–8.8</b> · «Близко» (≈90–98%): ещё можешь остановиться без усилия.</li>
+        <li><b>9</b> · край (100%): ещё секунда — и не удержишь. Жми «На краю».</li>
+      </ol>
+      <p class="note">«Сверка» тренирует именно это: ты называешь цифру, модель — свою, и со временем расхождение должно падать к ±5%.</p>
+    </div>
+    <div class="sec-t">Последние сессии</div>
+    <div class="card hist" id="pf-hist"></div>
+  </div>
+</div>
+
+<!-- ==================== СРЫВ ==================== -->
+<div class="modal hidden" id="modal-fail">
+  <div class="modal-box">
+    <h3>Срыв учтён</h3>
+    <p>Модель записала, что край пришёл раньше. Следующие подходы будут короче и мягче.</p>
+    <div class="grid2">
+      <button class="btn2" id="btn-fail-continue">Продолжить мягче</button>
+      <button class="btn2 danger" id="btn-fail-finish">Завершить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-dry">
+  <div class="modal-box">
+    <h3>Как прошло?</h3>
+    <p>Честный ответ учит порог: где тебе жать.</p>
+    <div class="dry-opts">
+      <button class="btn2 ok" data-dryres="clean"><b>Сухой получился</b><small>оргазм был, ничего не вышло</small></button>
+      <button class="btn2" data-dryres="leak"><b>Протекло</b><small>часть вышла — жал поздно</small></button>
+      <button class="btn2" data-dryres="none"><b>Оргазма не было</b><small>просто край — жал рано</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-kegel">
+  <div class="modal-box kegel-box">
+    <div class="kg-top"><span id="kg-step">Подготовка</span><button class="icon-btn" id="kg-close">✕</button></div>
+    <div class="kg-ring" id="kg-ring"><b id="kg-word">Готов?</b><span id="kg-count"></span></div>
+    <p id="kg-hint">Мышца — та, которой останавливаешь мочу. Ягодицы, живот и бёдра не напрягай. После каждого сжатия отпускай полностью.</p>
+    <button class="cta" id="kg-start">Начать</button>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

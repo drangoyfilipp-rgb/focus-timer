@@ -1,0 +1,1 @@
+cd /workspace/work/v5 && { cat head.html; cat body.html; echo '<script id="edge-model">'; cat model.js; echo '</script>'; echo '<script>'; cat app.js; echo '</script>'; echo '</body>'; echo '</html>'; } > focus-timer-v5.html

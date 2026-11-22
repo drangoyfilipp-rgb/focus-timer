@@ -1,0 +1,2404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0c11" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Таймер фокуса • Сессия</title>
+<style>
+:root{
+  --bg:#0a0c11;--bg2:#10131b;--card:#141822;--card2:#1a1f2c;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);
+  --tx:#eef1f7;--tx2:#a3abbd;--tx3:#6b7386;
+  --teal:#2dd4bf;--amber:#fbbf24;--orange:#fb923c;--red:#f43f5e;--blue:#60a5fa;--violet:#a78bfa;--pink:#e879f9;--green:#34d399;
+  --r:18px;--r2:12px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;background:radial-gradient(1200px 600px at 50% -200px,rgba(45,212,191,.10),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(167,139,250,.08),transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.45;cursor:default}
+.hidden{display:none!important}
+.app{max-width:520px;margin:0 auto;padding:14px 14px calc(18px + var(--safe-b))}
+.screen{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- общие ---------- */
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:0 0 10px}
+.card-h b{color:var(--tx);text-transform:none;letter-spacing:0;font-size:13px}
+.note{margin:10px 0 0;font-size:13px;color:var(--tx2)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--tx2)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--tx3);display:inline-block}
+.chip.ok i{background:var(--green)}.chip.warn i{background:var(--amber)}.chip.info i{background:var(--violet)}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:17px;color:var(--tx2)}
+.icon-btn:active{transform:scale(.96)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{padding:10px 6px;border-radius:10px;font-weight:650;font-size:14px;color:var(--tx2);transition:.15s}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:0 0 0 1px var(--line2) inset}
+.seg.small button{padding:8px 4px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:40px;padding:8px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--tx2)}
+.chips button.on{border-color:rgba(45,212,191,.6);color:var(--teal);background:rgba(45,212,191,.08)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row+.row{margin-top:12px}
+.row .lbl{font-size:14px}.row .lbl small{display:block;font-size:12px;color:var(--tx3)}
+.switch{width:50px;height:30px;border-radius:999px;background:#2a3040;position:relative;flex:none;transition:.2s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#cfd5e2;transition:.2s}
+.switch[aria-pressed="true"]{background:var(--teal)}
+.switch[aria-pressed="true"]::after{left:23px;background:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--amber) 70%,var(--red))}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--amber) 70%,var(--red))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+.range-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3)}
+
+/* ---------- старт ---------- */
+.hero{display:flex;justify-content:space-between;align-items:flex-start;margin:6px 2px 12px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.hero h1{margin:2px 0 0;font-size:28px;letter-spacing:-.02em}
+.hero-actions{display:flex;gap:8px}
+.status-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 12px}
+.warm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.warm-btn{text-align:left;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);transition:.15s}
+.warm-btn b{display:block;font-size:14px}
+.warm-btn span{font-size:12px;color:var(--tx3)}
+.warm-btn .bar{height:4px;border-radius:4px;background:#232838;margin-top:8px;overflow:hidden}
+.warm-btn .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--amber),var(--red))}
+.warm-btn.on{border-color:rgba(45,212,191,.55);background:rgba(45,212,191,.06)}
+.plan-steps{display:flex;align-items:flex-end;gap:4px;height:70px;margin:4px 0 6px}
+.plan-steps .st{flex:1;border-radius:6px 6px 3px 3px;position:relative;min-width:8px}
+.plan-steps .st.w{background:linear-gradient(180deg,rgba(251,191,36,.85),rgba(45,212,191,.5))}
+.plan-steps .st.e{background:linear-gradient(180deg,rgba(244,63,94,.9),rgba(251,146,60,.5))}
+.plan-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--tx2)}
+.cta{width:100%;min-height:58px;border-radius:16px;font-size:17px;font-weight:800;letter-spacing:.02em;color:#04130f;background:linear-gradient(135deg,#5eead4,#2dd4bf 45%,#22c55e);box-shadow:0 10px 30px rgba(45,212,191,.25);margin:4px 0 12px}
+.cta.cal{color:#0b1020;background:linear-gradient(135deg,#93c5fd,#60a5fa 50%,#a78bfa);box-shadow:0 10px 30px rgba(96,165,250,.25)}
+.cta:active{transform:scale(.99)}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em}
+
+/* ---------- игра ---------- */
+.g-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.g-meta{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.g-meta #g-time{font-weight:700;font-size:15px}
+.stage-pill{font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--tx2)}
+.g-actions{display:flex;gap:6px}
+.pill{padding:8px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--tx2)}
+.pill.on{color:var(--pink);border-color:rgba(232,121,249,.45)}
+.gauge-wrap{position:relative;margin:0 auto;max-width:360px}
+.gauge-wrap svg{display:block;width:100%;height:auto}
+.gauge-center{position:absolute;left:0;right:0;top:44%;text-align:center;pointer-events:none}
+.g-pct{font-size:56px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.g-pct small{font-size:24px;color:var(--tx2);font-weight:700}
+.g-scale{font-size:14px;color:var(--tx2);margin-top:4px;font-variant-numeric:tabular-nums}
+.g-timer{font-size:13px;color:var(--tx3);margin-top:2px;font-variant-numeric:tabular-nums;min-height:18px}
+.beat{position:absolute;left:50%;bottom:6%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#2a3040;transition:transform .08s,background .08s}
+.beat.on{background:var(--teal);transform:scale(1.7);box-shadow:0 0 18px var(--teal)}
+.beat.on.hot{background:var(--red);box-shadow:0 0 18px var(--red)}
+.cmd{text-align:center;margin:2px 0 10px;min-height:92px}
+.badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;padding:5px 10px;border-radius:999px;background:rgba(45,212,191,.12);color:var(--teal);margin-bottom:6px}
+.cmd h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.cmd p{margin:4px 0 0;color:var(--tx2);font-size:14px}
+.state-stop .badge{background:rgba(96,165,250,.14);color:var(--blue)}
+.state-dozhim .badge{background:rgba(244,63,94,.16);color:var(--red)}
+.state-dry .badge{background:rgba(232,121,249,.15);color:var(--pink)}
+.state-warm .badge{background:rgba(251,191,36,.14);color:var(--amber)}
+.feel-prompt{background:linear-gradient(180deg,rgba(167,139,250,.16),rgba(167,139,250,.06));border:1px solid rgba(167,139,250,.4);border-radius:var(--r);padding:12px;margin-bottom:12px;animation:fade .2s}
+.fp-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:8px}
+.fp-h button{font-size:12px;color:var(--tx2);font-weight:600}
+.fp-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.fp-row button{min-height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--line2);font-size:18px;font-weight:800}
+.fp-row button:active{background:var(--violet);color:#0b0b14}
+.fp-bar{height:3px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:10px;overflow:hidden}
+.fp-bar i{display:block;height:100%;background:var(--violet);width:100%;transition:width .1s linear}
+.adj-h{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.adj-h b{color:var(--tx);font-variant-numeric:tabular-nums}
+.adj-h .link{margin-left:auto;font-size:12px;color:var(--blue);font-weight:600}
+.adj-row{display:flex;align-items:center;gap:10px;margin-top:4px}
+.adj{width:44px;height:44px;flex:none;border-radius:12px;background:var(--bg);border:1px solid var(--line2);font-size:22px;font-weight:700}
+.caption{font-size:12.5px;color:var(--tx3);margin-top:6px;min-height:36px}
+.dock{display:grid;gap:8px;margin-bottom:10px}
+.dock .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thumb{min-height:78px;border-radius:18px;font-size:18px;font-weight:850;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .08s}
+.thumb:active{transform:scale(.98)}
+.thumb small{font-size:12px;font-weight:600;opacity:.75;letter-spacing:0}
+.t-near{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a}
+.t-near.marked{background:rgba(251,191,36,.05);color:#a68d4d}
+.t-edge{background:linear-gradient(135deg,#fb7185,#f43f5e);color:#fff;box-shadow:0 8px 26px rgba(244,63,94,.28)}
+.t-ready{background:linear-gradient(135deg,#93c5fd,#60a5fa);color:#06121f;width:100%}
+.t-dry{background:linear-gradient(135deg,#f0abfc,#e879f9);color:#1b0620;width:100%}
+.helper{text-align:center;font-size:12.5px;color:var(--tx3);margin:6px 0 0}
+.footer-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.footer-row button{min-height:46px;border-radius:14px;font-weight:700;font-size:14px;background:var(--card);border:1px solid var(--line);color:var(--tx2)}
+.footer-row .fail{color:#fda4af;border-color:rgba(244,63,94,.3)}
+
+/* ---------- итог ---------- */
+.res-head{text-align:center;padding:8px 0 4px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--green)}
+.res-head h2{margin:4px 0 4px;font-size:24px}
+.res-head p{margin:0;color:var(--tx2);font-size:13.5px}
+.banner{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35);font-size:13px;text-align:center}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart svg{display:block;width:100%;height:auto}
+.chart-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--tx3);margin-top:6px}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.cyc{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cyc:first-child{border-top:0}
+.cyc .n{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px}
+.cyc .n.w{background:rgba(251,191,36,.15);color:var(--amber)}.cyc .n.e{background:rgba(244,63,94,.15);color:var(--red)}.cyc .n.c{background:rgba(96,165,250,.15);color:var(--blue)}
+.cyc small{color:var(--tx3);display:block;font-size:12px}
+.cyc .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.btn2{min-height:52px;border-radius:14px;font-weight:750;background:var(--card2);border:1px solid var(--line2)}
+
+/* ---------- шторки ---------- */
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,5,9,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .2s}
+.sheet-box{width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;padding:8px 14px calc(18px + var(--safe-b))}
+.sheet-grab{width:40px;height:5px;border-radius:5px;background:#2d3344;margin:4px auto 10px}
+.sheet-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet-title h3{margin:0;font-size:19px}
+.sec-t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin:16px 2px 8px}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-row button,.btn-line{min-height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13.5px;font-weight:650;width:100%}
+.danger{color:#fda4af!important;border-color:rgba(244,63,94,.35)!important}
+.armed{background:rgba(244,63,94,.18)!important;color:#fff!important}
+textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;background:var(--bg);border:1px solid var(--line2);color:var(--tx);padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.err{color:#fda4af;font-size:12.5px;margin:6px 0 0}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv .stat b{font-size:16px}
+.guide{font-size:13px;color:var(--tx2);margin:0;padding-left:18px}
+.guide li{margin:4px 0}
+.hist{font-size:13px}
+.hist div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);color:var(--tx2)}
+.hist div:first-child{border-top:0}
+
+/* ---------- модалка, тост ---------- */
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(3,5,9,.7);padding:16px}
+.modal-box{max-width:420px;width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:20px;padding:18px}
+.modal-box h3{margin:0 0 6px}
+.modal-box p{margin:0 0 14px;color:var(--tx2);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translate(-50%,30px);opacity:0;z-index:70;max-width:92vw;padding:10px 14px;border-radius:12px;background:#222838;border:1px solid var(--line2);font-size:13.5px;transition:.25s;pointer-events:none;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:rgba(244,63,94,.5)}
+
+/* ---------- маскировка ---------- */
+.sys-m{margin-bottom:12px}.sys-m .row{font-size:13px;color:var(--tx2)}
+.sys-bar{height:6px;border-radius:6px;background:#1f2431;overflow:hidden;margin-top:6px}
+.sys-bar i{display:block;height:100%;background:var(--blue)}
+
+/* ---------- тесты ---------- */
+.test-ok{color:var(--green)}.test-fail{color:var(--red)}
+@media (min-width:600px){.app{padding-top:28px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.scale-help summary{cursor:pointer;list-style:none}
+.scale-help summary::-webkit-details-marker{display:none}
+.scale-help summary::after{content:'▾';float:right;opacity:.6}
+.scale-help[open] summary::after{content:'▴'}
+.sh-rows{display:grid;gap:6px;margin:10px 0 4px}
+.sh-rows div{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:baseline;font-size:13px;color:#aeb6c8}
+.sh-rows b{font-size:15px;color:#e8edf7;font-variant-numeric:tabular-nums}
+.sh-rows .o b{color:#fb923c}.sh-rows .r b{color:#f43f5e}
+.rest-check{margin-top:10px;background:#121726;border:1px solid rgba(96,165,250,.35);border-radius:16px;padding:12px}
+.rc-h{font-weight:800;font-size:17px;text-align:center;margin-bottom:10px;color:#cfe0ff}
+.rc-row{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px}
+.rc-row button{border:1px solid #2a3245;background:#1a2030;color:#e8edf7;border-radius:12px;padding:12px 6px;font-weight:800;font-size:15px}
+.rc-row button small{display:block;font-weight:600;font-size:11px;opacity:.6;margin-top:2px}
+.rc-row button.y{background:#1d3a6b;border-color:#60a5fa}
+/* беззвучный ритм: пульсирует вся шкала */
+.silent-beat .gauge-wrap{transition:transform .07s}
+.silent-beat.beat-on .gauge-wrap{transform:scale(1.035)}
+.silent-beat.beat-on #g-arc{filter:drop-shadow(0 0 10px currentColor) brightness(1.35)}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:60;opacity:0;transition:opacity .35s}
+.flash.on{opacity:.38;transition:none}
+.t-squeeze{min-height:96px;font-size:24px}
+.state-drytry .badge{background:rgba(232,121,249,.16);color:#f0abfc}
+.hold-meter{height:14px;border-radius:8px;background:#1c2130;overflow:hidden}
+.hold-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e879f9,#f0abfc);transition:width .1s linear}
+.dry-opts{display:grid;gap:8px}
+.dry-opts button{text-align:left;padding:12px 14px}
+.dry-opts button b{display:block;font-size:15px}.dry-opts button small{opacity:.65;font-size:12px}
+.dry-opts .ok{border-color:#e879f9}
+.breath{display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0 4px}
+.br-ball{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#93c5fd,#2563eb);opacity:.85;transform:scale(.55);transition:transform 4s ease-in-out}
+.br-ball.in{transform:scale(1);transition-duration:4s}
+.br-ball.out{transform:scale(.55);transition-duration:6s}
+.br-txt b{display:block;font-size:20px}.br-txt span{font-size:12px;color:#94a3b8}
+.kegel-box{text-align:center}
+.kg-top{display:flex;justify-content:space-between;align-items:center;color:#aeb6c8;font-weight:700}
+.kg-ring{width:170px;height:170px;border-radius:50%;margin:16px auto;display:grid;place-content:center;border:6px solid #2a3245;transition:transform .3s,border-color .3s}
+.kg-ring.sq{border-color:#e879f9;transform:scale(.86)}
+.kg-ring.rel{border-color:#2dd4bf;transform:scale(1)}
+.kg-ring b{font-size:24px}.kg-ring span{font-size:34px;font-weight:850}
+#kg-hint{font-size:13px;color:var(--tx2)}
+.dry-lim{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;color:#e9c6f5;font-weight:650}
+.dry-lim b{font-size:22px;min-width:44px;text-align:center;color:#f0abfc}
+.adj.sm{width:44px;height:40px;font-size:22px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ==================== СТАРТ ==================== -->
+  <section id="screen-start" class="screen">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Таймер фокуса · v5.5</div>
+        <h1>Сессия</h1>
+      </div>
+      <div class="hero-actions">
+        <button class="icon-btn" id="btn-open-profile" aria-label="Профиль и статистика" title="Профиль">◎</button>
+        <button class="icon-btn" id="btn-open-settings" aria-label="Настройки" title="Настройки">⚙︎</button>
+        <button class="icon-btn" id="btn-stealth" aria-label="Скрыть экран" title="Скрыть (Esc)">▾</button>
+      </div>
+    </header>
+
+    <div class="status-row">
+      <span class="chip" id="chip-cal"><i></i><span></span></span>
+      <span class="chip info" id="chip-feel"><i></i><span></span></span>
+    </div>
+
+    <div class="card">
+      <div class="seg" id="seg-mode">
+        <button data-runmode="infinite">Сессия</button>
+        <button data-runmode="calibration">Калибровка</button>
+      </div>
+      <p class="note" id="mode-note"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">С чего начинаешь</div>
+      <div class="warm-grid">
+        <button class="warm-btn" data-warmth="0"><b>Холодный</b><span>с нуля</span><div class="bar"><i style="width:5%"></i></div></button>
+        <button class="warm-btn" data-warmth="1"><b>Слегка тёплый</b><span>~3 из 10</span><div class="bar"><i style="width:30%"></i></div></button>
+        <button class="warm-btn" data-warmth="2"><b>Разогрет</b><span>~5 из 10</span><div class="bar"><i style="width:55%"></i></div></button>
+        <button class="warm-btn" data-warmth="3"><b>Почти на краю</b><span>~8, сначала остынем</span><div class="bar"><i style="width:85%"></i></div></button>
+      </div>
+    </div>
+
+    <details class="card scale-help">
+      <summary class="card-h">Шкала 1–10 и «лестница»</summary>
+      <div class="sh-rows">
+        <div><b>1–3</b><span>спокойно, интерес, первое тепло</span></div>
+        <div><b>4–5</b><span>возбуждение ровно растёт, всё под контролем</span></div>
+        <div><b>6–7</b><span>сильно, ритм хочется ускорить, но стоп даётся легко</span></div>
+        <div class="o"><b>8</b><span>подход: таз напрягается, дыхание чаще → «Близко»</span></div>
+        <div class="r"><b>9</b><span>край: ещё пара движений — и всё → «На краю», стоп</span></div>
+        <div class="r"><b>10</b><span>оргазм — точка невозврата пройдена</span></div>
+      </div>
+      <p class="note">Сессия идёт волнами: вверх до 7 → отпустить до 4 → до 8 → до 5 → дальше подходы к 9 с отдыхом до 5–6. Каждый пик выше, но впадина тоже поднимается. Синяя метка на шкале в паузе — до куда остыть.</p>
+    </details>
+
+    <div class="card" id="plan-card">
+      <div class="card-h">План по твоей модели <b id="plan-time"></b></div>
+      <div class="plan-steps" id="plan-steps"></div>
+      <div class="plan-legend"><span id="plan-left"></span><span id="plan-right"></span></div>
+      <p class="note" id="plan-note"></p>
+    </div>
+
+    <button class="cta" id="btn-start">Начать</button>
+
+    <div class="mini-stats">
+      <div class="stat"><b id="st-practice">0 мин</b><span>практика</span></div>
+      <div class="stat"><b id="st-edges">0</b><span>подходов</span></div>
+      <div class="stat"><b id="st-streak">0</b><span>чистых подряд</span></div>
+    </div>
+    <div id="test-out" class="card hidden" style="margin-top:12px"></div>
+  </section>
+
+  <!-- ==================== ИГРА ==================== -->
+  <section id="screen-game" class="screen hidden">
+    <div class="g-top" id="g-top">
+      <div class="g-meta"><span id="g-time">00:00</span><span class="stage-pill" id="g-stage">—</span></div>
+      <div class="g-actions">
+        <button class="pill" id="btn-dry">Сухой</button>
+        <button class="pill" id="btn-pause">Пауза</button>
+        <button class="pill" id="btn-hide" title="Скрыть (Esc)">▾</button>
+      </div>
+    </div>
+
+    <div class="gauge-wrap">
+      <svg id="gauge" viewBox="-26 -8 352 223" aria-hidden="true">
+        <g id="gz"></g>
+        <path id="g-arc" fill="none" stroke-width="16" stroke-linecap="round"></path>
+        <g id="g-marks"></g>
+      </svg>
+      <div class="gauge-center">
+        <div class="g-pct" id="g-pct">1.0<small>/10</small></div>
+        <div class="g-scale" id="g-scale">спокойно</div>
+        <div class="g-timer" id="g-timer"></div>
+      </div>
+      <div class="beat" id="g-beat"></div>
+    </div>
+
+    <div class="cmd">
+      <div class="badge" id="g-badge">—</div>
+      <h2 id="g-cmd">—</h2>
+      <p id="g-sub"></p>
+    </div>
+
+    <div id="breath" class="breath hidden">
+      <div class="br-ball" id="br-ball"></div>
+      <div class="br-txt"><b id="br-word">Вдох</b><span id="br-hint">носом, живот вперёд, таз мягкий</span></div>
+    </div>
+
+    <div id="feel-prompt" class="feel-prompt hidden">
+      <div class="fp-h"><span>Сверка: где ты сейчас по шкале?</span><button id="fp-skip">пропустить</button></div>
+      <div class="fp-row">
+        <button data-feel="3">3</button><button data-feel="4">4</button><button data-feel="5">5</button>
+        <button data-feel="6">6</button><button data-feel="7">7</button><button data-feel="8">8</button><button data-feel="9">9</button>
+      </div>
+      <div class="fp-bar"><i id="fp-timer"></i></div>
+    </div>
+
+    <div class="dock">
+      <div id="dock-go" class="two">
+        <button class="thumb t-near" id="btn-near">БЛИЗКО<small id="btn-near-sub">это 8 из 10</small></button>
+        <button class="thumb t-edge" id="btn-edge">НА КРАЮ<small>стоп и отдых</small></button>
+      </div>
+      <div id="dock-dozhim" class="hidden">
+        <button class="thumb t-edge" id="btn-dozhim-edge" style="width:100%">НА КРАЮ — СТОП<small>дожим: держи грань</small></button>
+      </div>
+      <div id="dock-stop" class="hidden">
+        <button class="thumb t-ready" id="btn-ready">ГОТОВ<small id="btn-ready-sub">остыл — дальше</small></button>
+        <p class="helper" id="stop-helper">Ушли подёргивания, дыхание ровное — жми «Готов»</p>
+        <div id="rest-check" class="rest-check hidden">
+          <div class="rc-h" id="rc-h">Остыл до 4?</div>
+          <div class="rc-row">
+            <button id="rc-no">Ещё нет<small>горячо</small></button>
+            <button id="rc-yes" class="y">Да<small>поехали</small></button>
+            <button id="rc-low">Уже ниже<small>давно</small></button>
+          </div>
+          <div class="fp-bar"><i id="rc-timer"></i></div>
+        </div>
+      </div>
+      <div id="dock-drytry" class="hidden">
+        <button class="thumb t-dry t-squeeze" id="btn-squeeze">ЖМУ<small id="btn-squeeze-sub">первый толчок — сразу сюда</small></button>
+        <div class="dry-lim"><span>Граница сухого</span><button class="adj sm" id="btn-dry-minus" aria-label="Раньше">−</button><b id="dry-lim-val">9.5</b><button class="adj sm" id="btn-dry-plus" aria-label="Позже">+</button></div>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn2" id="btn-dry-abort">Стоп, не идёт</button>
+          <button class="btn2" id="btn-dry-edge">Просто край</button>
+        </div>
+      </div>
+      <div id="dock-dry" class="hidden">
+        <div class="hold-meter"><i id="hold-bar"></i></div>
+        <p class="helper" id="dry-helper">Сжимай со всей силы. Дыши коротко, не задерживай.</p>
+      </div>
+    </div>
+
+    <div class="card adjust">
+      <div class="adj-h"><span>Я чувствую</span><b id="adj-val">—</b><button class="link hidden" id="btn-adj-reset">сбросить поправку</button></div>
+      <div class="adj-row">
+        <button class="adj" id="btn-adj-minus" aria-label="Меньше">−</button>
+        <input type="range" id="adj-range" min="1" max="10" step="0.1" value="1" aria-label="Текущее ощущение 1–10" />
+        <button class="adj" id="btn-adj-plus" aria-label="Больше">+</button>
+      </div>
+      <div class="caption" id="g-caption"></div>
+    </div>
+
+    <div class="footer-row">
+      <button id="btn-finish">Завершить</button>
+      <button class="fail" id="btn-failed">Сорвался</button>
+    </div>
+  </section>
+
+  <!-- ==================== ИТОГ ==================== -->
+  <section id="screen-result" class="screen hidden">
+    <div class="card">
+      <div class="res-head">
+        <div class="kicker" id="res-kicker">СЕССИЯ СОХРАНЕНА</div>
+        <h2 id="res-title">Отличный контроль</h2>
+        <p id="res-desc"></p>
+      </div>
+      <div class="banner hidden" id="res-banner"></div>
+    </div>
+    <div class="grid4" style="margin-bottom:12px">
+      <div class="stat"><b id="res-time">00:00</b><span>время</span></div>
+      <div class="stat"><b id="res-edges">0</b><span>подходов</span></div>
+      <div class="stat"><b id="res-peak">—</b><span>пик разогр.</span></div>
+      <div class="stat"><b id="res-feel">—</b><span>сверка</span></div>
+    </div>
+    <div class="card chart">
+      <div class="card-h">Накал по ходу сессии</div>
+      <svg id="res-chart" viewBox="0 0 340 170"></svg>
+      <div class="chart-legend">
+        <span><i style="background:rgba(251,191,36,.35)"></i>разогрев</span>
+        <span><i style="background:rgba(244,63,94,.35)"></i>подход к краю</span>
+        <span><i style="background:rgba(96,165,250,.3)"></i>отдых</span>
+        <span><i style="background:var(--violet)"></i>твоя сверка</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Подходы</div>
+      <div id="res-cycles"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Модель после сессии</div>
+      <div class="kv">
+        <div class="stat"><b id="res-mean">—</b><span>до края с нуля</span></div>
+        <div class="stat"><b id="res-recover">—</b><span>остывание</span></div>
+        <div class="stat"><b id="res-k">—</b><span>форма кривой</span></div>
+        <div class="stat"><b id="res-gamma">—</b><span>накопление</span></div>
+      </div>
+      <p class="note" id="res-feel-note"></p>
+    </div>
+    <div class="grid2">
+      <button class="btn2" id="btn-res-menu">В меню</button>
+      <button class="cta" id="btn-res-new" style="margin:0;min-height:52px">Новая сессия</button>
+    </div>
+  </section>
+
+  <!-- ==================== МАСКИРОВКА ==================== -->
+  <section id="screen-stealth" class="screen hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:14px"><b>Системный монитор</b><button class="pill" id="btn-stealth-return">Вернуться</button></div>
+      <div class="sys-m"><div class="row"><span>Процессор</span><span>14%</span></div><div class="sys-bar"><i style="width:14%"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Память</span><span>4.2 / 16 ГБ</span></div><div class="sys-bar"><i style="width:26%;background:var(--green)"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Диск</span><span>8%</span></div><div class="sys-bar"><i style="width:8%;background:var(--violet)"></i></div></div>
+      <div class="sys-m"><div class="row"><span>Температура</span><span>41°C</span></div><div class="sys-bar"><i style="width:41%;background:var(--amber)"></i></div></div>
+      <p class="note" style="text-align:center">Службы стабильны. Двойной тап, «Вернуться» или Esc.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== НАСТРОЙКИ ==================== -->
+<div class="sheet hidden" id="sheet-settings">
+  <div class="sheet-box">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><h3>Настройки</h3><button class="icon-btn" data-close-sheet>✕</button></div>
+
+    <div class="sec-t">Подходы к краю</div>
+    <div class="card">
+      <div class="seg small" id="seg-diff">
+        <button data-difficulty="easy">Лёгкая</button><button data-difficulty="normal">Нормальная</button><button data-difficulty="hard">Сложная</button>
+      </div>
+      <p class="note" id="diff-note"></p>
+      <div class="card-h" style="margin-top:14px">Сколько подходов <b id="edges-label"></b></div>
+      <div class="chips" id="chips-edges"></div>
+    </div>
+
+    <div class="sec-t">Разогрев</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Потолок разогрева<small>выше разогрев не поведёт</small></span><b id="ceil-label">8.0 / 10</b></div>
+      <input type="range" id="range-ceil" min="65" max="92" step="1" />
+      <div class="range-legend"><span>65% мягко</span><span>92% у края</span></div>
+      <div class="card-h" style="margin-top:12px">Ступеней <b id="steps-label"></b></div>
+      <div class="chips" id="chips-steps"></div>
+    </div>
+
+    <div class="sec-t">Тренировка</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Сверка шкалы<small>раз за подход спрошу «где ты» и сравню с моделью</small></span><button class="switch" id="sw-train"></button></div>
+      <div class="row"><span class="lbl">Метроном задаёт темп<small>иначе — свой темп</small></span><button class="switch" id="sw-pace"></button></div>
+      <div class="row"><span class="lbl">Режим «Сухой»<small>попытка сухого оргазма после разогрева краями</small></span><button class="switch" id="sw-dry"></button></div>
+      <div id="dry-box">
+        <div class="row" style="margin-top:8px"><span class="lbl">Граница сухого<small id="dry-learn">учится по попыткам</small></span><b id="dry-label">9.5</b></div>
+        <input type="range" id="range-dry" min="92" max="115" step="1" />
+        <div class="row" style="margin-top:2px"><small class="note">← раньше (меньше протечек) · позже (сильнее волна) →</small><button class="link hidden" id="btn-dry-reset">вернуть выученную</button></div>
+        <div class="row" style="margin-top:8px"><span class="lbl">Попытка после<small>сколько обычных краёв сначала</small></span></div>
+        <div class="seg" id="seg-dryafter"><button data-dryafter="1">1 край</button><button data-dryafter="2">2 края</button><button data-dryafter="3">3 края</button></div>
+        <button class="btn2" id="btn-kegel" style="width:100%;margin-top:10px">Тренировка мышцы · 3 мин</button>
+        <p class="note" style="margin-top:8px">Без сильной мышцы сухой не выйдет: нужно 4–6 недель ежедневных кегелей. Не дави на промежность пальцами. Обычная разрядка — минимум раз в 2–3 дня после сухих сессий. Мутная моча после попытки = ушло в мочевой пузырь, жми раньше и не форсируй.</p>
+      </div>
+      <div class="card-h" style="margin-top:12px">Напоминание</div>
+      <div class="chips" id="chips-rem">
+        <button data-rem="0">выкл</button><button data-rem="15">15 мин</button><button data-rem="20">20 мин</button><button data-rem="30">30 мин</button>
+      </div>
+    </div>
+
+    <div class="sec-t">Сигналы</div>
+    <div class="card">
+      <div class="row"><span class="lbl">Звук</span><button class="switch" id="sw-sound"></button></div>
+      <div class="row"><span class="lbl">Голос<small id="voice-sub">русский голос устройства</small></span><button class="switch" id="sw-voice"></button></div>
+      <div class="row"><span class="lbl">Вибрация<small id="vibro-sub"></small></span><button class="switch" id="sw-vibro"></button></div>
+    </div>
+
+    <div class="sec-t">Данные</div>
+    <div class="card">
+      <p class="note" style="margin:0 0 10px">Всё хранится только в этом браузере. Делай экспорт — при очистке данных сайта или в инкогнито профиль пропадёт.</p>
+      <div class="btn-row">
+        <button id="btn-export">Скачать бэкап</button>
+        <button id="btn-copy">Скопировать код</button>
+        <button id="btn-import">Импорт файла</button>
+        <button id="btn-paste">Вставить код</button>
+      </div>
+      <input type="file" id="input-file" accept=".json,application/json" class="hidden" />
+      <div id="paste-box" class="hidden">
+        <textarea id="paste-area" spellcheck="false" placeholder='{"version":5,"settings":…,"profile":…}'></textarea>
+        <p class="err hidden" id="paste-err"></p>
+        <button class="btn-line" id="btn-restore" style="margin-top:8px">Восстановить</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="btn-reset-settings">Сбросить настройки</button>
+        <button class="danger" id="btn-wipe">Стереть всё</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ПРОФИЛЬ ==================== -->
+<div class="sheet hidden" id="sheet-profile">
+  <div class="sheet-box">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><h3>Твоя модель</h3><button class="icon-btn" data-close-sheet>✕</button></div>
+    <div class="kv">
+      <div class="stat"><b id="pf-mean">—</b><span>до края с нуля</span></div>
+      <div class="stat"><b id="pf-sigma">—</b><span>разброс</span></div>
+      <div class="stat"><b id="pf-recover">—</b><span>остывание</span></div>
+      <div class="stat"><b id="pf-k">—</b><span>форма кривой k</span></div>
+      <div class="stat"><b id="pf-feel">—</b><span>чувство шкалы</span></div>
+      <div class="stat"><b id="pf-anchors">0</b><span>точных замеров</span></div>
+    </div>
+    <p class="note" id="pf-feel-note"></p>
+    <div class="sec-t">Как читать шкалу</div>
+    <div class="card">
+      <ol class="guide">
+        <li><b>3–5</b> · разогрев: дыхание глубокое, таз мягкий.</li>
+        <li><b>5–7</b> · плато: тепло нарастает, полный контроль.</li>
+        <li><b>7–8.2</b> · подход (≈75–90%): живот мягкий, темп ровный.</li>
+        <li><b>8.2–8.8</b> · «Близко» (≈90–98%): ещё можешь остановиться без усилия.</li>
+        <li><b>9</b> · край (100%): ещё секунда — и не удержишь. Жми «На краю».</li>
+      </ol>
+      <p class="note">«Сверка» тренирует именно это: ты называешь цифру, модель — свою, и со временем расхождение должно падать к ±5%.</p>
+    </div>
+    <div class="sec-t">Последние сессии</div>
+    <div class="card hist" id="pf-hist"></div>
+  </div>
+</div>
+
+<!-- ==================== СРЫВ ==================== -->
+<div class="modal hidden" id="modal-fail">
+  <div class="modal-box">
+    <h3>Срыв учтён</h3>
+    <p>Модель записала, что край пришёл раньше. Следующие подходы будут короче и мягче.</p>
+    <div class="grid2">
+      <button class="btn2" id="btn-fail-continue">Продолжить мягче</button>
+      <button class="btn2 danger" id="btn-fail-finish">Завершить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-dry">
+  <div class="modal-box">
+    <h3>Как прошло?</h3>
+    <p>Честный ответ учит порог: где тебе жать.</p>
+    <div class="dry-opts">
+      <button class="btn2 ok" data-dryres="clean"><b>Сухой получился</b><small>оргазм был, ничего не вышло</small></button>
+      <button class="btn2" data-dryres="leak"><b>Протекло</b><small>часть вышла — жал поздно</small></button>
+      <button class="btn2" data-dryres="none"><b>Оргазма не было</b><small>просто край — жал рано</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="modal-kegel">
+  <div class="modal-box kegel-box">
+    <div class="kg-top"><span id="kg-step">Подготовка</span><button class="icon-btn" id="kg-close">✕</button></div>
+    <div class="kg-ring" id="kg-ring"><b id="kg-word">Готов?</b><span id="kg-count"></span></div>
+    <p id="kg-hint">Мышца — та, которой останавливаешь мочу. Ягодицы, живот и бёдра не напрягай. После каждого сжатия отпускай полностью.</p>
+    <button class="cta" id="kg-start">Начать</button>
+  </div>
+</div>
+
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script id="edge-model">
+/* =====================================================================
+   EdgeModel v5 — чистая математика без DOM (можно тестировать отдельно)
+   ln(T) = mu - gamma * ln(1 + goBefore/60) + delta_session + eps
+   Кривая накала внутри подхода:  pct(e) = s + (100 - s) * (e / T)^k
+   T — прогноз времени до края (100%), s — накал на старте подхода,
+   k — форма кривой (учится по нажатиям «Близко» → «На краю»).
+===================================================================== */
+(function (root) {
+  'use strict';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round1 = (v) => Math.round(v * 10) / 10;
+
+  const DEFAULT_WARM = [0, 90, 240, 480];
+  const MAX_WARM_G = 2400;
+  const MAX_WARM_X = Math.log(1 + MAX_WARM_G / 60);
+  const NEAR_PCT = 90;          // «Близко» = ~90% пути к краю
+  const DEFAULT_K = 1.6;        // накал растёт ускоряясь
+  const PRIOR = { mu: Math.log(180), sigma: 0.45, gamma: 0.35, n0: 1.5, ng: 2.5 };
+
+  // edgePeak — куда ведём подход к краю; safeQ — допустимая вероятность «перелёта» за 100%
+  const LEVELS = {
+    easy:   { label: 'Лёгкая',     edges: 3, edgePeak: 90, safeQ: 0.20, dozhimSec: 0, bpm: 76 },
+    normal: { label: 'Нормальная', edges: 5, edgePeak: 95, safeQ: 0.35, dozhimSec: 3, bpm: 94 },
+    hard:   { label: 'Сложная',    edges: 8, edgePeak: 98, safeQ: 0.50, dozhimSec: 4, bpm: 112 },
+  };
+  const WARM_GUARD_PCT = 98;    // разогрев не должен доходить до 98%
+  const WARM_GUARD_Q = 0.20;    // ...с вероятностью ≥ 80% (дальше страхуют сверки и «Близко»)
+
+  /* ---------- шкала ---------- */
+  const pctToScale = (p) => clamp(1 + 0.08 * p, 1, 10);       // 100% = 9.0 / 10
+  const scaleToPct = (v) => clamp((v - 1) / 0.08, 0, 112.5);
+
+  /* ---------- статистика ---------- */
+  const pdf = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  function erf(x) {
+    const s = x < 0 ? -1 : 1; x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-x * x);
+    return s * y;
+  }
+  const cdf = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
+  function invCdf(p) {
+    let lo = -6, hi = 6;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (cdf(m) < p) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function mills(a) {
+    if (a > 3.5) return a + 1 / (a + 2 / (a + 3 / a));
+    return pdf(a) / Math.max(1e-12, 1 - cdf(a));
+  }
+  function impute(c, mean, sigma, kind) {
+    if (kind === 'exact') return { y: c, v: 0 };
+    const a = (c - mean) / sigma;
+    if (kind === 'right') {
+      const lam = mills(a);
+      return { y: mean + sigma * lam, v: sigma * sigma * Math.max(0, 1 + a * lam - lam * lam) };
+    }
+    const lam = mills(-a);
+    return { y: mean - sigma * lam, v: sigma * sigma * Math.max(0, 1 - a * lam - lam * lam) };
+  }
+
+  /* ---------- кривая накала ---------- */
+  function pctAt(e, T, s, k) {
+    if (!(e > 0) || !(T > 0)) return s;
+    return s + (100 - s) * Math.pow(clamp(e / T, 0, 1.4), k);
+  }
+  function fracFor(p, s, k) {
+    if (p <= s) return 0;
+    return Math.pow(clamp((p - s) / (100 - s), 0, 1), 1 / k);
+  }
+  // Какое T следует из «чувствую p% на e-й секунде»
+  function impliedT(e, p, s, k) {
+    const pp = clamp(p, s + 2, 110);
+    const f = Math.pow((pp - s) / (100 - s), 1 / k);
+    return e / Math.max(0.05, f);
+  }
+  // Длительность подхода: дойти до target по медиане, но не перейти guard с вероятностью > q
+  function planDuration(o) {
+    const { targetPct, guardPct, s, tMed, tSafe, k } = o;
+    const minSec = o.minSec ?? 6;
+    const byTarget = tMed * fracFor(targetPct, s, k);
+    const byGuard = tSafe * fracFor(guardPct, s, k);
+    return Math.max(minSec, Math.min(byTarget, byGuard));
+  }
+  // Форма кривой из пары «Близко» → «На краю»
+  function kFromNear(nearElapsed, edgeElapsed, s) {
+    if (!(nearElapsed > 2) || !(edgeElapsed > nearElapsed) || s >= 80) return null;
+    const fn = nearElapsed / edgeElapsed;
+    if (fn < 0.3 || fn > 0.99) return null;
+    const k = Math.log((NEAR_PCT - s) / (100 - s)) / Math.log(fn);
+    return Number.isFinite(k) ? clamp(k, 1, 3) : null;
+  }
+  // Остывание в паузе: экспонента, не зависит от того, сколько отдыхаешь
+  function coolPct(from, floor, elapsed, recoverSec) {
+    const tau = Math.max(6, recoverSec / 2.5);
+    if (from <= floor) return from;
+    return floor + (from - floor) * Math.exp(-elapsed / tau);
+  }
+  // «Лестница»: после пика отпускаем до впадины. Разогрев: пик − 3 балла (7→4, 8→5).
+  // Края: впадина 5 → 6, растёт с каждым подходом (O'Reilly: 7↘3, 8↘4, 9↘5).
+  function valleyPct(peakPct, isEdge, edgeIdx = 0) {
+    const v = isEdge ? Math.min(6, 5 + 0.25 * edgeIdx) : Math.max(3.5, pctToScale(peakPct) - 3);
+    return scaleToPct(v);
+  }
+  // Сколько секунд отдыха нужно, чтобы остыть с from до target
+  function coolTimeTo(from, floor, target, recoverSec) {
+    const tau = Math.max(6, recoverSec / 2.5);
+    if (from <= target) return 0;
+    const t = Math.max(floor + 1.5, target);
+    return tau * Math.log((from - floor) / (t - floor));
+  }
+  // Учим скорость остывания: за elapsed сек остыл с from до target → новое recover
+  function learnCool(p, from, target, elapsed, w = 0.35) {
+    if (!(elapsed > 2) || !(from > target + 2)) return;
+    const t = Math.max(21.5, target);
+    if (from <= t) return;
+    const tau = elapsed / Math.log((from - 20) / (t - 20));
+    p.recover = clamp(p.recover * (1 - w) + clamp(tau * 2.5, 5, 600) * w, 5, 600);
+  }
+  // Порог «сухого»: где ты жмёшь. clean — в точку, leak — поздно (−3%), none — рано (+2%)
+  function dryThreshold(log, fallback = 106) {
+    const pts = (log || []).slice(-8).map((x) => (x.r === 'clean' ? x.p : x.r === 'leak' ? x.p - 3 : x.p + 2));
+    if (!pts.length) return { pct: fallback, n: 0 };
+    const w = pts.map((_, i) => 1 + i * 0.25); // свежие весят больше
+    const pct = pts.reduce((s, v, i) => s + v * w[i], 0) / w.reduce((s, v) => s + v, 0);
+    return { pct: clamp((pct * pts.length + fallback * 1.5) / (pts.length + 1.5), 95, 112), n: pts.length };
+  }
+  // Ступени разогрева: равномерно к потолку, шаг 12% (≈ 1 балл)
+  function warmPeaks(nSteps, ceiling) {
+    const out = [];
+    const top = pctToScale(ceiling);
+    for (let i = 0; i < nSteps; i++) out.push(scaleToPct(top - (nSteps - 1 - i))); // шаг ровно 1 балл: 7 → 8
+    return out.filter((p) => p >= 35);
+  }
+
+  /* ---------- профиль ---------- */
+  function newProfile() {
+    return { obs: [], warmOffset: [...DEFAULT_WARM], recover: 40, coolConf: 0, curveK: DEFAULT_K,
+      fails: 0, sessions: 0, cleanStreak: 0, feelLog: [], dryLog: [] };
+  }
+  const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  function sanitizeProfile(raw) {
+    const d = newProfile();
+    if (!raw || typeof raw !== 'object') return d;
+    const obs = Array.isArray(raw.obs) ? raw.obs.filter((o) => o && typeof o === 'object' &&
+        Number(o.t) > 0 && Number.isFinite(Number(o.goBefore)) && Number.isFinite(Number(o.s)) &&
+        (o.kind === 'exact' || o.kind === 'right' || o.kind === 'left'))
+      .map((o) => ({ t: Number(o.t), goBefore: Math.max(0, Number(o.goBefore)), s: Math.max(1, Math.floor(Number(o.s))),
+        kind: o.kind, probe: Boolean(o.probe), estimated: Boolean(o.estimated) })) : [];
+    const warmOffset = Array.isArray(raw.warmOffset) && raw.warmOffset.length === 4 &&
+      raw.warmOffset.every((n) => Number.isFinite(Number(n)) && Number(n) >= 0) ? raw.warmOffset.map(Number) : [...DEFAULT_WARM];
+    const feelLog = Array.isArray(raw.feelLog) ? raw.feelLog
+      .filter((x) => x && Number.isFinite(Number(x.m)) && Number.isFinite(Number(x.f)))
+      .map((x) => ({ m: clamp(Number(x.m), 0, 115), f: clamp(Number(x.f), 0, 115) })).slice(-80) : [];
+    return {
+      obs, warmOffset, feelLog,
+      recover: clamp(num(raw.recover, 40), 5, 600),
+      coolConf: clamp(Math.floor(num(raw.coolConf, 0)), 0, 20),
+      dryLog: Array.isArray(raw.dryLog) ? raw.dryLog.filter((x) => x && Number.isFinite(Number(x.p)) && ['clean', 'leak', 'none'].includes(x.r))
+        .map((x) => ({ p: clamp(Number(x.p), 80, 115), r: x.r })).slice(-30) : [],
+      curveK: clamp(num(raw.curveK, DEFAULT_K), 1, 3),
+      fails: Math.max(0, Math.floor(num(raw.fails, 0))),
+      sessions: Math.max(0, Math.floor(num(raw.sessions, 0))),
+      cleanStreak: Math.max(0, Math.floor(num(raw.cleanStreak, 0))),
+    };
+  }
+  function pruneObs(obs, maxTotal = 150, minCold = 40) {
+    if (obs.length <= maxTotal) return;
+    const coldIdx = [];
+    obs.forEach((o, i) => { if (!o.estimated && !o.probe) coldIdx.push(i); });
+    const keep = new Set(coldIdx.slice(-minCold));
+    for (let i = obs.length - 1; i >= 0 && keep.size < maxTotal; i--) keep.add(i);
+    const kept = obs.filter((_, i) => keep.has(i));
+    obs.length = 0; obs.push(...kept);
+  }
+  const coldAnchors = (p) => p.obs.filter((o) => !o.estimated && !o.probe && o.kind === 'exact').length;
+
+  function fitModel(p, excludeSession) {
+    const valid = p.obs.filter((o) => (excludeSession === undefined || o.s !== excludeSession) && !o.probe && o.t > 0);
+    if (!valid.length) return { mu: PRIOR.mu, sigma: PRIOR.sigma, gamma: PRIOR.gamma, n: 0 };
+    const coldCount = valid.filter((o) => !o.estimated).length;
+    const onlyCold = coldCount >= 6;
+    let maxMu = 0, maxAny = 0;
+    for (const o of valid) {
+      if (o.s > maxAny) maxAny = o.s;
+      if ((!onlyCold || !o.estimated) && o.s > maxMu) maxMu = o.s;
+    }
+    const decay = 0.96;
+    let mu = PRIOR.mu, sigma = PRIOR.sigma, gamma = PRIOR.gamma;
+    for (let iter = 0; iter < 12; iter++) {
+      let wMuSum = 0;
+      const bySession = new Map();
+      for (const o of valid) {
+        const x = Math.log(1 + o.goBefore / 60);
+        const { y, v } = impute(Math.log(clamp(o.t, 3, 3600)), mu - gamma * x, sigma, o.kind);
+        const wMu = onlyCold && o.estimated ? 0 : Math.pow(decay, Math.max(0, maxMu - o.s)) * (o.estimated ? 0.25 : 1);
+        const wG = Math.pow(decay, Math.max(0, maxAny - o.s)) * (o.estimated ? 0.3 : 1);
+        if (wMu > 0) wMuSum += wMu;
+        if (!bySession.has(o.s)) bySession.set(o.s, []);
+        bySession.get(o.s).push({ x, y, v, wMu, wG });
+      }
+      let numG = PRIOR.ng * PRIOR.gamma, denG = PRIOR.ng;
+      for (const pts of bySession.values()) {
+        if (pts.length < 2) continue;
+        let sw = 0, swx = 0, swy = 0;
+        for (const d of pts) { sw += d.wG; swx += d.wG * d.x; swy += d.wG * d.y; }
+        if (sw <= 1e-9) continue;
+        const mx = swx / sw, my = swy / sw;
+        for (const d of pts) { numG += d.wG * (d.x - mx) * -(d.y - my); denG += d.wG * (d.x - mx) ** 2; }
+      }
+      gamma = clamp(numG / denG, 0.05, 1.2);
+      let numMu = PRIOR.n0 * PRIOR.mu;
+      for (const pts of bySession.values()) for (const d of pts) if (d.wMu > 0) numMu += d.wMu * (d.y + gamma * d.x);
+      mu = numMu / (PRIOR.n0 + wMuSum);
+      let sse = PRIOR.n0 * PRIOR.sigma ** 2 + PRIOR.n0 * (mu - PRIOR.mu) ** 2 + PRIOR.ng * (gamma - PRIOR.gamma) ** 2;
+      for (const pts of bySession.values()) for (const d of pts) {
+        if (d.wMu <= 0) continue;
+        const r = d.y - (mu - gamma * d.x);
+        sse += d.wMu * (r * r + d.v);
+      }
+      sigma = Math.max(0.15, Math.sqrt(sse / (PRIOR.n0 + wMuSum)));
+    }
+    return { mu, sigma, gamma, n: valid.length };
+  }
+
+  function learnWarmOffset(p, warmth, effectiveT, kind, fit) {
+    if (warmth === 0 || fit.gamma < 0.05 || !Number.isFinite(effectiveT)) return;
+    const lr = 0.2 * Math.min(1, coldAnchors(p) / 6);
+    if (lr < 0.04) return;
+    const old = p.warmOffset[warmth];
+    const xOld = Math.log(1 + Math.max(0, old) / 60);
+    const xEst = clamp((fit.mu - Math.log(clamp(effectiveT, 3, 3600))) / fit.gamma, 0, MAX_WARM_X);
+    if (kind === 'right' && xEst > xOld) return;
+    if (kind === 'left' && xEst < xOld) return;
+    const xNew = clamp(xOld + lr * clamp(xEst - xOld, -0.6, 0.6), 0, MAX_WARM_X);
+    p.warmOffset[warmth] = 60 * (Math.exp(xNew) - 1);
+    p.warmOffset[0] = 0;
+    for (let i = 1; i < 4; i++) p.warmOffset[i] = Math.max(p.warmOffset[i], p.warmOffset[i - 1] + 30);
+  }
+
+  // Точность чувства шкалы: средняя ошибка и сдвиг (ощущение − модель), в %
+  function feelStats(log, last = 30) {
+    const xs = (log || []).slice(-last);
+    if (!xs.length) return null;
+    let mae = 0, bias = 0;
+    for (const x of xs) { mae += Math.abs(x.f - x.m); bias += x.f - x.m; }
+    return { n: xs.length, mae: mae / xs.length, bias: bias / xs.length };
+  }
+
+  /* ---------- игра ---------- */
+  class Game {
+    constructor(p, level, warmth = 0, onSave = () => {}) {
+      this.p = p; this.level = level; this.onSave = onSave;
+      this.edge = 0; this.inGo = false; this.goStart = 0; this.sessionFails = 0;
+      this.sessionResiduals = []; this.liveShift = 0; this.feltInCycle = 0; this.feltTotal = 0;
+      this.nearElapsed = null; this.cycleStartPct = 0;
+      const last = p.obs.length ? p.obs[p.obs.length - 1].s : 0;
+      this.sessionId = Math.max(p.sessions + 1, last + 1);
+      this.warmth = warmth;
+      this.goTotal = p.warmOffset[warmth];
+      this.rawGoTotal = p.warmOffset[warmth];
+      this.probe = warmth > 0;
+      this.sigmaBoost = 1 + 0.25 * warmth;
+      this.baseFit = fitModel(p, this.sessionId);
+    }
+    dist() {
+      const { mu, sigma, gamma } = this.baseFit;
+      const m = this.sessionResiduals.length;
+      const raw = m ? this.sessionResiduals.reduce((a, b) => a + b, 0) / (m + 1.5) : 0;
+      const delta = clamp(raw, -1.5 * sigma, 1.5 * sigma);
+      const muEdge = mu - gamma * Math.log(1 + Math.max(0, this.goTotal) / 60) + delta;
+      const sigmaObs = Math.max(0.15, sigma * Math.sqrt(0.65 + 0.35 / (1 + m)));
+      const sigmaPred = Math.max(0.12, (sigmaObs * this.sigmaBoost) / Math.sqrt(1 + 0.5 * this.feltTotal));
+      return { muEdge, sigmaObs, sigmaPred };
+    }
+    tMed() { return Math.exp(this.dist().muEdge + this.liveShift); }
+    tQuant(q) { const d = this.dist(); return Math.exp(d.muEdge + this.liveShift + invCdf(q) * d.sigmaPred); }
+
+    startGo(nowSec, startPct) {
+      this.goStart = nowSec; this.inGo = true; this.liveShift = 0; this.feltInCycle = 0;
+      this.nearElapsed = null; this.cycleStartPct = startPct;
+    }
+    // Ощущение игрока во время подхода → сдвиг прогноза T (только текущая сессия)
+    applyFelt(elapsed, feltPct, weight, countInfo = true) {
+      if (!this.inGo || !(elapsed > 1.5)) return false;
+      const k = this.p.curveK;
+      const T = impliedT(elapsed, feltPct, this.cycleStartPct, k);
+      const shift = Math.log(T) - this.dist().muEdge;
+      this.liveShift = clamp(this.liveShift * (1 - weight) + shift * weight, -1.3, 1.3);
+      this.feltInCycle++;
+      if (countInfo) this.feltTotal++; // сужает неопределённость только «настоящая» сверка
+      return true;
+    }
+    // Ощущение НИЖЕ стартового уровня: значит, остыл сильнее, чем думала модель —
+    // двигаем старт подхода, а не растягиваем T до бесконечности
+    rebaseStart(elapsed, feltPct) {
+      if (!this.inGo) return false;
+      const u = Math.pow(clamp(elapsed / this.tMed(), 0, 1), this.p.curveK);
+      if (u >= 0.9) return false;
+      const s = (feltPct - 100 * u) / (1 - u);
+      if (!(s >= 0) || s >= this.cycleStartPct) return false;
+      this.cycleStartPct = s;
+      return true;
+    }
+    resetLiveShift() { this.liveShift = 0; }
+    markNear(nowSec) {
+      if (!this.inGo || this.nearElapsed !== null) return false;
+      this.nearElapsed = Math.max(0, nowSec - this.goStart);
+      return true;
+    }
+
+    record(rawSec, kind) {
+      if (!Number.isFinite(rawSec)) return;
+      this.inGo = false;
+      const t = clamp(rawSec, 3, 3600);
+      const goBeforeObs = this.rawGoTotal;
+      const isProbe = this.probe;
+      const estimated = this.warmth > 0;
+      const { mu, gamma } = this.baseFit;
+
+      if (isProbe && kind === 'exact' && gamma >= 0.05) {
+        const xC = clamp((mu - Math.log(t)) / gamma, 0, MAX_WARM_X);
+        const leftover = Math.log(t) - (mu - gamma * xC);
+        if (Math.abs(leftover) > 1e-6) this.sessionResiduals.push(leftover);
+        learnWarmOffset(this.p, this.warmth, t, kind, this.baseFit);
+        this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: true, estimated: true });
+        pruneObs(this.p.obs);
+        this.goTotal = 60 * (Math.exp(xC) - 1) + t;
+        this.rawGoTotal += t;
+        this.sigmaBoost = 1; this.probe = false;
+        this.onSave(); return;
+      }
+
+      const predBase = this.baseFit.mu - this.baseFit.gamma * Math.log(1 + Math.max(0, this.goTotal) / 60);
+      const { muEdge, sigmaObs } = this.dist();
+      let resid;
+      if (kind === 'right' && this.feltInCycle > 0) {
+        // отсечка без края, но игрок сообщал ощущения — они точнее импутации
+        resid = muEdge + this.liveShift - predBase;
+      } else {
+        resid = impute(Math.log(t), muEdge, sigmaObs, kind).y - predBase;
+      }
+      this.sessionResiduals.push(resid);
+      this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: isProbe, estimated });
+      pruneObs(this.p.obs);
+      this.goTotal += t; this.rawGoTotal += t;
+      if (isProbe) {
+        learnWarmOffset(this.p, this.warmth, Math.exp(predBase + resid), kind, this.baseFit);
+        this.sigmaBoost = 1; this.probe = false;
+      }
+      this.onSave();
+    }
+    pressEdge(nowSec) {
+      if (!this.inGo) return;
+      const elapsed = nowSec - this.goStart;
+      const k = kFromNear(this.nearElapsed, elapsed, this.cycleStartPct);
+      if (k !== null) this.p.curveK = round1(clamp(0.75 * this.p.curveK + 0.25 * k, 1, 3));
+      this.record(elapsed, 'exact');
+      return elapsed;
+    }
+    cutSilently(nowSec) { if (this.inGo) this.record(nowSec - this.goStart, 'right'); }
+    pressFailed(nowSec) {
+      this.p.fails++; this.sessionFails++;
+      if (this.inGo) this.record(nowSec - this.goStart, 'left'); else this.onSave();
+    }
+    pressReady(restSec) {
+      if (!Number.isFinite(restSec)) return;
+      this.p.recover = this.p.recover * 0.7 + clamp(restSec, 5, 600) * 0.3;
+      this.onSave();
+    }
+    stopSeconds() {
+      const hard = this.level === 'hard' ? 0.75 : 1;
+      return Math.max(10, this.p.recover * hard * (1 + 0.08 * this.edge));
+    }
+    finishSession(applyAuto = true) {
+      this.inGo = false;
+      this.p.sessions = Math.max(this.p.sessions + 1, this.sessionId);
+      let nextLevel = this.level, leveledUp = false;
+      if (this.sessionFails === 0) {
+        this.p.cleanStreak++;
+        if (applyAuto && this.p.sessions >= 3 && this.p.cleanStreak >= 2 && this.level !== 'hard') {
+          nextLevel = this.level === 'easy' ? 'normal' : 'hard'; leveledUp = true; this.p.cleanStreak = 0;
+        }
+      } else {
+        this.p.cleanStreak = 0;
+        if (applyAuto) nextLevel = this.level === 'hard' ? 'normal' : 'easy';
+      }
+      this.onSave();
+      return { nextLevel, leveledUp };
+    }
+  }
+
+  // Прогноз плана сессии (для превью на старте)
+  function previewPlan(p, opts) {
+    const fit = fitModel(p);
+    const k = p.curveK;
+    const lvl = LEVELS[opts.level];
+    let goTotal = p.warmOffset[opts.warmth];
+    let s = [5, 30, 55, 85][opts.warmth];
+    let total = 0;
+    const steps = [];
+    const run = (target, guard, q, isEdge) => {
+      const T = Math.exp(fit.mu - fit.gamma * Math.log(1 + goTotal / 60));
+      const Tq = T * Math.exp(invCdf(q) * fit.sigma);
+      const dur = planDuration({ targetPct: target, guardPct: guard, s, tMed: T, tSafe: Tq, k });
+      const peak = Math.min(100, pctAt(dur, T, s, k));
+      steps.push({ isEdge, target, peak: Math.round(peak), dur });
+      goTotal += dur; total += dur;
+      const need = coolTimeTo(peak, 20, valleyPct(peak, isEdge, steps.filter((x) => x.isEdge).length - 1), p.recover);
+      const rest = isEdge ? clamp(Math.max(p.recover, need), 10, 150) : clamp(need, 8, 90);
+      total += rest;
+      s = coolPct(peak, 20, rest, p.recover);
+    };
+    if (opts.warmth === 3) { total += 18; s = coolPct(85, 20, 18, p.recover); }
+    for (const t of opts.peaks) if (s < t - 3) run(t, WARM_GUARD_PCT, WARM_GUARD_Q, false);
+    for (let i = 0; i < opts.edges; i++) run(lvl.edgePeak, 100, lvl.safeQ, true);
+    return { steps, totalSec: total, fit };
+  }
+
+  const api = { clamp, round1, LEVELS, PRIOR, NEAR_PCT, DEFAULT_K, WARM_GUARD_PCT, WARM_GUARD_Q,
+    pctToScale, scaleToPct, cdf, invCdf, impute, pctAt, fracFor, impliedT, planDuration, kFromNear,
+    coolPct, coolTimeTo, valleyPct, learnCool, dryThreshold, warmPeaks, newProfile, sanitizeProfile, pruneObs, fitModel, learnWarmOffset,
+    coldAnchors, feelStats, Game, previewPlan };
+
+  /* ---------- самотесты (открой файл с #test) ---------- */
+  api.selfTest = function () {
+    const res = [];
+    const ok = (name, cond) => res.push({ name, pass: Boolean(cond) });
+    const near = (a, b, eps) => Math.abs(a - b) <= eps;
+    ok('invCdf(0.5)=0', near(invCdf(0.5), 0, 1e-4));
+    ok('invCdf(0.1)≈-1.2816', near(invCdf(0.1), -1.2816, 2e-3));
+    ok('cdf(invCdf(p))=p', near(cdf(invCdf(0.83)), 0.83, 1e-4));
+    ok('pctAt(T)=100', near(pctAt(100, 100, 10, 1.6), 100, 1e-9));
+    ok('fracFor обратна pctAt', near(pctAt(80 * fracFor(70, 20, 1.7), 80, 20, 1.7), 70, 1e-6));
+    ok('impliedT обратна pctAt', near(pctAt(40, impliedT(40, 65, 10, 1.6), 10, 1.6), 65, 1e-6));
+    const dWarm = planDuration({ targetPct: 85, guardPct: 98, s: 5, tMed: 180, tSafe: 180 * Math.exp(invCdf(WARM_GUARD_Q) * 0.3), k: 1.6 });
+    ok('разогрев: медиана < 98%', pctAt(dWarm, 180, 5, 1.6) < 98);
+    ok('разогрев: пессимистичный T тоже < 98%', pctAt(dWarm, 180 * Math.exp(invCdf(WARM_GUARD_Q) * 0.3), 5, 1.6) <= 98.01);
+    ok('kFromNear: k=1.6 восстанавливается', near(kFromNear(100 * Math.pow(0.9, 1 / 1.6), 100, 0), 1.6, 0.01));
+    ok('kFromNear: слишком рано → null', kFromNear(10, 100, 0) === null);
+    ok('остывание не ниже пола', coolPct(90, 20, 9999, 40) >= 20 && coolPct(90, 20, 9999, 40) < 20.01);
+    ok('лестница: 7→4, 8→5', Math.abs(pctToScale(valleyPct(75, false)) - 4) < 1e-9 && Math.abs(pctToScale(valleyPct(87.5, false)) - 5) < 1e-9);
+    ok('время остывания до впадины сходится', Math.abs(coolPct(75, 20, coolTimeTo(75, 20, 37.5, 40), 40) - 37.5) < 0.01);
+    { const p = { recover: 40 }; learnCool(p, 100, 37.5, coolTimeTo(100, 20, 37.5, 80), 1);
+      ok('learnCool восстанавливает скорость остывания', Math.abs(p.recover - 80) < 0.5); }
+    ok('порог сухого: протечки сдвигают раньше', dryThreshold([{ p: 106, r: 'leak' }, { p: 106, r: 'leak' }]).pct < 106);
+    ok('порог сухого: без данных = 9.5', Math.abs(pctToScale(dryThreshold([]).pct) - 9.48) < 0.01);
+    ok('остывание монотонно', coolPct(90, 20, 10, 40) > coolPct(90, 20, 20, 40));
+    ok('ступени ≤ потолка', warmPeaks(3, 85).every((x) => x <= 85) && warmPeaks(3, 85).length === 3);
+    // модель учится: 8 точных холодных замеров по ~120 c → mu ≈ ln(120)
+    const p = newProfile();
+    for (let s = 1; s <= 8; s++) p.obs.push({ t: 120 * (s % 2 ? 1.05 : 0.95), goBefore: 0, s, kind: 'exact', probe: false, estimated: false });
+    const f = fitModel(p);
+    ok('fitModel: медиана ~120с', near(Math.exp(f.mu), 120, 12));
+    // ощущение «выше модели» укорачивает прогноз
+    const g = new Game(sanitizeProfile(p), 'normal', 0);
+    g.startGo(0, 5);
+    const T0 = g.tMed();
+    g.applyFelt(30, 60, 1);
+    ok('ощущение выше → T короче', g.tMed() < T0);
+    ok('ощущение точно воспроизводится (w=1)', near(pctAt(30, g.tMed(), 5, g.p.curveK), 60, 0.5));
+    g.resetLiveShift();
+    ok('сброс поправки', near(g.tMed(), T0, 1e-9));
+    g.startGo(0, 40);
+    ok('ощущение ниже старта двигает старт, а не T', g.rebaseStart(10, 30) && g.cycleStartPct < 30 && near(g.tMed(), T0, 1e-9));
+    ok('после сдвига старта шкала = ощущению', near(pctAt(10, g.tMed(), g.cycleStartPct, g.p.curveK), 30, 1e-6));
+    const g2 = new Game(sanitizeProfile(p), 'normal', 0); g2.startGo(0, 5);
+    const sp0 = g2.dist().sigmaPred; g2.applyFelt(20, 40, 1, false);
+    ok('кнопки ± не сужают неопределённость', near(g2.dist().sigmaPred, sp0, 1e-12));
+    const sp = sanitizeProfile({ obs: [{ t: 'x' }], warmOffset: [1, 2], recover: 99999 });
+    ok('санитайзер чинит мусор', sp.obs.length === 0 && sp.warmOffset.length === 4 && sp.recover === 600);
+    return res;
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.EdgeModel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(() => {
+  'use strict';
+  const M = window.EdgeModel;
+  const { clamp, round1, LEVELS, pctToScale, scaleToPct } = M;
+  const $ = (id) => document.getElementById(id);
+  const randF = (a, b) => a + Math.random() * (b - a);
+
+  /* =================== 1. ХРАНЕНИЕ =================== */
+  const SETTINGS_KEY = 'edge_settings_v4';
+  const PROFILE_KEY = 'edge_profile_v4';
+  const STATS_KEY = 'edge_stats_v4';
+
+  function defaultSettings() {
+    return { runMode: 'infinite', difficulty: 'normal', warmth: 0, fullPaceControl: true, goalDry: false,
+      dryPct: 106, dryAfter: 2, dryAdj: 0, reminderMin: 0, edgeTargetOverride: null, warmCeiling: 88, warmSteps: 'auto',
+      scaleTraining: true, soundEnabled: true, voiceEnabled: true, vibrationEnabled: true };
+  }
+  function sanitizeSettings(r) {
+    const d = defaultSettings();
+    if (!r || typeof r !== 'object') return d;
+    const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+    let dryPct = Number(r.dryPct);
+    if (!Number.isFinite(dryPct) && Number.isFinite(Number(r.squeezeOffset))) {
+      dryPct = ((8.7 + Number(r.squeezeOffset) - 1) / 7.8) * 100; // миграция v4 (8.8 = 100%)
+    }
+    const et = Number(r.edgeTargetOverride);
+    const ws = r.warmSteps === 'auto' ? 'auto' : Number(r.warmSteps);
+    return {
+      runMode: r.runMode === 'calibration' ? 'calibration' : 'infinite',
+      difficulty: LEVELS[r.difficulty] ? r.difficulty : d.difficulty,
+      warmth: [0, 1, 2, 3].includes(Number(r.warmth)) ? Number(r.warmth) : 0,
+      fullPaceControl: bool(r.fullPaceControl, d.fullPaceControl),
+      goalDry: bool(r.goalDry, d.goalDry),
+      // v5.4: «Сухой» — порог у точки невозврата (9.5), а не 8.4 как раньше
+      dryPct: Number.isFinite(dryPct) && !(r.scaleV !== 3 && dryPct < 100) ? clamp(Math.round(dryPct), 95, 112) : d.dryPct,
+      dryAfter: [1, 2, 3].includes(Number(r.dryAfter)) ? Number(r.dryAfter) : d.dryAfter,
+      dryAdj: Number.isFinite(Number(r.dryAdj)) ? clamp(Math.round(Number(r.dryAdj)), -15, 15) : 0,
+      reminderMin: [0, 15, 20, 30].includes(Number(r.reminderMin)) ? Number(r.reminderMin) : 0,
+      edgeTargetOverride: r.edgeTargetOverride != null && Number.isInteger(et) && et >= 1 && et <= 10 ? et : null,
+      // v5.2: «лестница» 7→4→8→5→9 — старый потолок по умолчанию 85% (7.8) поднимаем до 88% (8.0)
+      warmCeiling: Number.isFinite(Number(r.warmCeiling)) ? clamp(Math.round(!(r.scaleV >= 2) && Number(r.warmCeiling) === 85 ? 88 : Number(r.warmCeiling)), 65, 92) : d.warmCeiling,
+      scaleV: 3,
+      warmSteps: ws === 'auto' || (Number.isInteger(ws) && ws >= 0 && ws <= 4) ? ws : 'auto',
+      scaleTraining: bool(r.scaleTraining, d.scaleTraining),
+      soundEnabled: bool(r.soundEnabled, true), voiceEnabled: bool(r.voiceEnabled, true), vibrationEnabled: bool(r.vibrationEnabled, true),
+    };
+  }
+  function defaultStats() { return { totalPracticeSec: 0, totalEdges: 0, totalDryCatches: 0, bestSessionSec: 0, kegels: 0, history: [] }; }
+  function sanitizeStats(r) {
+    const d = defaultStats();
+    if (!r || typeof r !== 'object') return d;
+    const n = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+    return {
+      totalPracticeSec: n(r.totalPracticeSec), totalEdges: Math.floor(n(r.totalEdges)),
+      totalDryCatches: Math.floor(n(r.totalDryCatches)), bestSessionSec: Math.floor(n(r.bestSessionSec)), kegels: Math.floor(n(r.kegels)),
+      history: Array.isArray(r.history) ? r.history.filter((h) => h && typeof h === 'object').slice(-40) : [],
+    };
+  }
+  const load = (key, fn, def) => { try { const raw = localStorage.getItem(key); return raw ? fn(JSON.parse(raw)) : def(); } catch { return def(); } };
+  const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
+
+  let settings = load(SETTINGS_KEY, sanitizeSettings, defaultSettings);
+  let profile = load(PROFILE_KEY, M.sanitizeProfile, M.newProfile);
+  let stats = load(STATS_KEY, sanitizeStats, defaultStats);
+  const saveSettings = () => save(SETTINGS_KEY, settings);
+  const saveProfile = () => save(PROFILE_KEY, profile);
+  const saveStats = () => save(STATS_KEY, stats);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+  /* =================== 2. ЗВУК, ГОЛОС, ВИБРО =================== */
+  const canVibrate = typeof navigator.vibrate === 'function';
+  const canSpeak = 'speechSynthesis' in window;
+  let audioCtx = null, ruVoice = null;
+  function unlockAudio() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      if (!audioCtx) audioCtx = new C();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    } catch {}
+  }
+  function pickVoice() {
+    if (!canSpeak) return;
+    const vs = speechSynthesis.getVoices();
+    ruVoice = vs.find((v) => /^ru/i.test(v.lang) && /google|milena|yuri|premium|enhanced/i.test(v.name)) || vs.find((v) => /^ru/i.test(v.lang)) || null;
+  }
+  if (canSpeak) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function vibrate(p) {
+    if (!settings.vibrationEnabled) return;
+    if (window.AndroidBridge) { try { window.AndroidBridge.vibrate(JSON.stringify([].concat(p))); } catch {} return; }
+    if (canVibrate) try { navigator.vibrate(p); } catch {}
+  }
+  function tone(freq, at, dur, vol, type = 'sine') {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, at);
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(at); o.stop(at + dur + 0.01);
+  }
+  function tick(accent, hot) {
+    vibrate(hot ? 40 : accent ? 24 : 12);
+    if (!settings.soundEnabled || !audioCtx) return;
+    try { const t = audioCtx.currentTime; tone(hot ? 640 : accent ? 520 : 400, t, 0.06, hot ? 0.24 : accent ? 0.2 : 0.12, hot ? 'triangle' : 'sine'); } catch {}
+  }
+  const CUES = { go: [360, 520], stop: [560, 320], dozhim: [480, 640, 760], dry: [660, 880, 740], reminder: [587, 659], check: [700, 880], ok: [520, 780] };
+  const VIBS = { go: [60, 40, 60], stop: [120, 60, 120, 60, 180], dozhim: [55, 45, 55, 45, 90], dry: [200, 70, 200], reminder: [90, 50, 90], check: [30, 40, 30], ok: [30] };
+  const FLASH = { go: '#2dd4bf', stop: '#60a5fa', dozhim: '#f43f5e', dry: '#e879f9', check: '#a78bfa', reminder: '#fbbf24' };
+  function flash(kind) {
+    const f = document.getElementById('flash'); if (!f || !FLASH[kind]) return;
+    f.style.background = FLASH[kind]; f.classList.add('on');
+    requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  }
+  function cue(kind) {
+    vibrate(VIBS[kind] || 40);
+    if (!settings.soundEnabled && !app.stealth) flash(kind); // без звука — вспышка экрана
+    if (!settings.soundEnabled || !audioCtx) return;
+    try { const t = audioCtx.currentTime; (CUES[kind] || [440]).forEach((f, i) => tone(f, t + i * 0.11, 0.16, 0.22, kind === 'stop' ? 'triangle' : 'sine')); } catch {}
+  }
+  const NATIVE = window.AndroidBridge || null; // APK: озвучка и вибро через Android
+  function speak(text) {
+    if (!settings.voiceEnabled || app.stealth) return;
+    if (NATIVE) { try { NATIVE.speak(text); } catch {} return; }
+    if (!canSpeak) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU'; if (ruVoice) u.voice = ruVoice; u.rate = 1.05; u.pitch = 0.96;
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  const hush = () => { try { if (NATIVE) NATIVE.stop(); else if (canSpeak) speechSynthesis.cancel(); } catch {} };
+
+  /* =================== 3. СОСТОЯНИЕ =================== */
+  const app = {
+    screen: 'start', stealth: false, paused: false, sheet: null,
+    isCal: false, calTarget: 4, game: null,
+    phase: 'go', stage: 'warm', activeSec: 0, lastSavedSec: 0, phaseStart: 0, phaseTarget: null, lastTick: 0,
+    pct: 5, cycleStartPct: 5, coolFrom: 5, coolStart: 0, coolFloor: 20, dozhimAt: null,
+    warmPeaks: [], warmDone: 0, cycle: null, cycles: [], timeline: [], feelMarks: [], lastSample: -1,
+    baseBpm: 94, bpm: 94, beat: 0, burstLeft: 0, burstTimer: 14, slowNext: false,
+    fpAt: null, fpShown: false, fpOpenAt: null, readyBuffer: false, restWasEdge: false,
+    nearConfirmUntil: 0, dryFired: false, dryCatches: 0, reminderFired: false, milestone: false, wakeLock: null, toastT: null,
+  };
+
+  let dragV = null; // значение ползунка, пока его тянут
+
+  /* =================== 4. ВСПОМОГАТЕЛЬНОЕ =================== */
+  const mmss = (s) => { s = Math.max(0, Math.floor(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const practiceHM = (s) => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h} ч ${m % 60} м` : `${m} мин`; };
+  const fmtSec = (s) => (s >= 90 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)}с`);
+  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+  const level = () => LEVELS[app.game ? app.game.level : settings.difficulty];
+  const edgeTarget = () => settings.edgeTargetOverride ?? LEVELS[settings.difficulty].edges;
+  const startPctByWarmth = [5, 30, 55, 85];
+  function stepsCount(warmth) {
+    if (settings.warmSteps !== 'auto') return settings.warmSteps;
+    return [2, 2, 1, 1][warmth];
+  }
+  const sc = (p) => pctToScale(p).toFixed(1);           // % модели → балл шкалы
+  const scErr = (maePct) => `±${(maePct * 0.08).toFixed(1)}`; // ошибка в баллах
+  const SCALE_WORD = ['', 'спокойно', 'интерес', 'первое тепло', 'комфортно', 'нарастает', 'сильно', 'очень сильно', 'подход', 'край', 'оргазм'];
+  const scaleWord = (p) => SCALE_WORD[clamp(Math.floor(pctToScale(p) + 1e-6), 1, 10)];
+  const dryLearned = () => M.dryThreshold(profile.dryLog, settings.dryPct);
+  const dryLimit = () => clamp(dryLearned().pct + settings.dryAdj, 92, 115);
+  function setDryLimit(p) { // ручная граница: сдвиг поверх выученной
+    settings.dryAdj = clamp(Math.round(p - dryLearned().pct), -15, 15); saveSettings();
+    if (app.screen === 'game') { drawMarks(app.markTarget ?? null, app.markCeil ?? null); render(); }
+  }
+  function zoneColor(p) { return p >= 100 ? '#f43f5e' : p >= 87.5 ? '#fb923c' : p >= 62.5 ? '#fbbf24' : '#2dd4bf'; }
+  function caption(p) {
+    const v = pctToScale(p);
+    if (v < 4) return '1–3: тепло и интерес. Дыхание глубокое, таз мягкий.';
+    if (v < 6) return '4–5: возбуждение растёт ровно. Держи ритм, живот расслаблен.';
+    if (v < 7.5) return '6–7: сильно, но полный контроль. Можно остановиться в любой момент.';
+    if (v < 8.5) return '8: подход. Мышцы таза начинают напрягаться — жми «Близко».';
+    if (v < 9.3) return '9: край. Ещё пара движений — и не удержишь. «На краю» — сразу стоп.';
+    return '10 — оргазм. Сюда не идём.';
+  }
+  function toast(msg, ms = 2600, err = false) {
+    const t = $('toast');
+    clearTimeout(app.toastT);
+    t.textContent = msg; t.classList.toggle('err', err); t.classList.add('show');
+    app.toastT = setTimeout(() => t.classList.remove('show'), ms);
+  }
+  function flushPractice() {
+    const d = app.activeSec - app.lastSavedSec;
+    if (d > 0.2) { stats.totalPracticeSec += d; app.lastSavedSec = app.activeSec; saveStats(); }
+  }
+
+  /* =================== 5. ДУГА-ШКАЛА =================== */
+  const CX = 150, CY = 140, R = 112, A0 = 150, SWEEP = 240;
+  const PMAX = 112.5; // 10/10
+  const ang = (p) => ((A0 + (SWEEP * clamp(p, 0, PMAX)) / PMAX) * Math.PI) / 180;
+  const pt = (p, r = R) => [CX + r * Math.cos(ang(p)), CY + r * Math.sin(ang(p))];
+  function arcPath(p0, p1, r = R) {
+    const [x0, y0] = pt(p0, r), [x1, y1] = pt(p1, r);
+    const large = (SWEEP * (p1 - p0)) / PMAX > 180 ? 1 : 0;
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  function buildGauge() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const gz = $('gz');
+    gz.textContent = '';
+    const track = document.createElementNS(ns, 'path');
+    track.setAttribute('d', arcPath(0, PMAX)); track.setAttribute('stroke', '#1c2130'); track.setAttribute('stroke-width', '16');
+    track.setAttribute('fill', 'none'); track.setAttribute('stroke-linecap', 'round'); gz.appendChild(track);
+    [[0, 62.5, '#2dd4bf'], [62.5, 87.5, '#fbbf24'], [87.5, 100, '#fb923c'], [100, PMAX, '#f43f5e']].forEach(([a, b, c]) => {
+      const z = document.createElementNS(ns, 'path');
+      z.setAttribute('d', arcPath(a + 0.6, b - 0.6, R + 15)); z.setAttribute('stroke', c); z.setAttribute('stroke-opacity', '.55');
+      z.setAttribute('stroke-width', '3'); z.setAttribute('fill', 'none'); gz.appendChild(z);
+    });
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((v) => {
+      const p = scaleToPct(v);
+      const [x, y] = pt(p, R - 24);
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', x.toFixed(1)); t.setAttribute('y', (y + 4).toFixed(1)); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('fill', v >= 9 ? '#f87171' : '#5b6377'); t.setAttribute('font-size', '10'); t.setAttribute('font-weight', '700');
+      t.textContent = String(v); gz.appendChild(t);
+    });
+  }
+  function drawMarks(target, ceiling) {
+    app.markTarget = target; app.markCeil = ceiling;
+    const ns = 'http://www.w3.org/2000/svg';
+    const g = $('g-marks'); g.textContent = '';
+    const mark = (p, color, label, dash) => {
+      const [x0, y0] = pt(p, R - 11), [x1, y1] = pt(p, R + 19);
+      const l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', x0); l.setAttribute('y1', y0); l.setAttribute('x2', x1); l.setAttribute('y2', y1);
+      l.setAttribute('stroke', color); l.setAttribute('stroke-width', '2.5'); l.setAttribute('stroke-linecap', 'round');
+      if (dash) l.setAttribute('stroke-dasharray', '3 3');
+      g.appendChild(l);
+      if (label) {
+        const [tx, ty] = pt(p, R + 30);
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', tx); t.setAttribute('y', ty + 3); t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('fill', color); t.setAttribute('font-size', '9.5'); t.setAttribute('font-weight', '800');
+        t.textContent = label; g.appendChild(t);
+      }
+    };
+    if (ceiling != null) mark(ceiling, '#fbbf24', sc(ceiling), true);
+    if (target != null && target !== ceiling) mark(target, '#ffffff', `цель ${sc(target)}`);
+    if (app.phase === 'stop' && app.valley != null) mark(app.valley, '#60a5fa', `до ${sc(app.valley)}`);
+    if (settings.goalDry && !app.isCal && app.stage !== 'warm') mark(dryLimit(), '#e879f9', `сухой ${sc(dryLimit())}`, !app.dryTry);
+  }
+
+  /* =================== 6. МЕТРОНОМ, WAKE LOCK =================== */
+  let metroT = null;
+  function stopMetro() { clearTimeout(metroT); metroT = null; $('g-beat').classList.remove('on'); }
+  function metroActive() {
+    return app.screen === 'game' && !app.paused && !app.stealth && !app.isCal &&
+      ((app.phase === 'go' && settings.fullPaceControl) || app.phase === 'dozhim');
+  }
+  function scheduleBeat() {
+    stopMetro();
+    if (!metroActive()) return;
+    const hot = app.phase === 'dozhim';
+    const bpm = hot ? app.bpm + 24 : app.bpm;
+    const ms = clamp(Math.round(60000 / bpm), 240, 1500);
+    metroT = setTimeout(() => {
+      if (!metroActive()) return;
+      app.beat++;
+      const b = $('g-beat');
+      b.classList.add('on'); b.classList.toggle('hot', hot);
+      const appEl = $('app');
+      appEl.classList.toggle('silent-beat', !settings.soundEnabled);
+      appEl.classList.add('beat-on');
+      tick(app.beat % 4 === 1, hot);
+      setTimeout(() => { b.classList.remove('on'); appEl.classList.remove('beat-on'); }, Math.min(110, ms * 0.4));
+      scheduleBeat();
+    }, ms);
+  }
+  async function syncWake() {
+    const need = app.screen === 'game' && !app.paused && !app.stealth;
+    try {
+      if (need && 'wakeLock' in navigator && !app.wakeLock) {
+        app.wakeLock = await navigator.wakeLock.request('screen');
+        app.wakeLock.addEventListener('release', () => { app.wakeLock = null; });
+      } else if (!need && app.wakeLock) { await app.wakeLock.release(); app.wakeLock = null; }
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { syncWake(); app.lastTick = performance.now(); }
+  });
+
+  /* =================== 7. ПЛАН ПОДХОДА =================== */
+  // Цель и «страховка» текущего подхода
+  function cycleSpec() {
+    if (app.stage === 'warm') return { target: app.cycle.target, guard: M.WARM_GUARD_PCT, q: M.WARM_GUARD_Q };
+    if (app.stage === 'edge') return { target: level().edgePeak, guard: 100, q: level().safeQ };
+    return null; // калибровка: без отсечки
+  }
+  function plannedDuration() {
+    const spec = cycleSpec();
+    if (!spec) return null;
+    const g = app.game;
+    return M.planDuration({ targetPct: spec.target, guardPct: spec.guard, s: app.cycleStartPct,
+      tMed: g.tMed(), tSafe: g.tQuant(spec.q), k: profile.curveK, minSec: 6 });
+  }
+  // Пересчёт после нового ощущения: продлить, укоротить или закончить прямо сейчас
+  function replan() {
+    if (app.isCal || app.dryTry || !app.game.inGo) return;
+    const e = app.activeSec - app.phaseStart;
+    const dur = plannedDuration();
+    const ds = app.stage === 'edge' ? level().dozhimSec : 0;
+    if (dur <= e + 0.5) {
+      if (app.stage === 'edge' && ds > 0 && app.phase === 'go') { app.phaseTarget = e + ds; app.dozhimAt = e; }
+      else { app.phaseTarget = e; }
+      return;
+    }
+    app.phaseTarget = dur;
+    app.dozhimAt = ds > 0 && app.stage === 'edge' ? Math.max(e, dur - ds) : null;
+  }
+  function shownPct(e) {
+    let p = modelPct(e);
+    if (app.isCal) p = Math.min(p, 99);
+    if (app.stage === 'warm') p = Math.min(p, settings.warmCeiling + 2);
+    return clamp(p, 0, app.dryTry ? 112 : 105);
+  }
+  function modelPct(e) {
+    const g = app.game;
+    return M.pctAt(e, g.tMed(), app.cycleStartPct, profile.curveK);
+  }
+
+  /* =================== 8. ФАЗЫ =================== */
+  function setCmd(t, s) { $('g-cmd').textContent = t; $('g-sub').textContent = s || ''; }
+  function setStateClass() {
+    const a = $('app');
+    a.classList.remove('state-go', 'state-stop', 'state-dozhim', 'state-dry', 'state-warm', 'state-drytry');
+    if (app.screen !== 'game') return;
+    a.classList.add(app.phase === 'go' && app.stage === 'warm' ? 'state-warm' : app.phase === 'go' && app.dryTry ? 'state-drytry'
+      : app.phase === 'dryrelax' || app.phase === 'dryask' ? 'state-stop' : `state-${app.phase}`);
+  }
+  function nextStage() {
+    if (app.isCal) return { stage: 'cal' };
+    while (app.warmDone < app.warmPeaks.length) {
+      const t = app.warmPeaks[app.warmDone];
+      if (app.pct < t - 3) return { stage: 'warm', target: t };
+      app.warmDone++; // уже теплее этой ступени — пропускаем
+    }
+    return { stage: 'edge', target: level().edgePeak };
+  }
+
+  function beginGo() {
+    const g = app.game;
+    const st = nextStage();
+    app.stage = st.stage;
+    app.phase = 'go';
+    app.valley = null; app.preCut = false;
+    app.phaseStart = app.activeSec;
+    app.cycleStartPct = app.pct;
+    app.dryFired = false; app.readyBuffer = false; app.burstLeft = 0; app.burstTimer = randF(10, 16);
+    g.startGo(app.activeSec, app.pct);
+    app.cycle = { n: app.cycles.length + 1, stage: st.stage, target: st.target ?? null, startAt: app.activeSec,
+      startPct: app.pct, peak: app.pct, planned: null, end: null, kind: null, feels: 0 };
+    const dur = plannedDuration();
+    app.phaseTarget = app.isCal ? null : dur;
+    app.cycle.planned = dur;
+    const ds = st.stage === 'edge' ? level().dozhimSec : 0;
+    app.dozhimAt = ds > 0 && dur != null ? Math.max(3, dur - ds) : null;
+    // попытка сухого: без отсечки по таймеру, ведёшь ты — «ЖМУ» на первом толчке
+    app.dryTry = !app.isCal && settings.goalDry && st.stage === 'edge' && g.edge >= settings.dryAfter && !app.dryCleanDone;
+    app.dryArmed = false;
+    if (app.dryTry) { app.phaseTarget = null; app.dozhimAt = null; app.cycle.stage = 'drytry'; }
+
+    // сверка шкалы: один раз за подход, в середине (в разогреве — обязательно, это и есть «понимание»)
+    const ref = dur ?? g.tMed();
+    app.fpShown = false;
+    app.fpAt = settings.scaleTraining && ref > 14 && !app.dryTry ? ref * randF(0.45, 0.7) : null;
+
+    // темп
+    if (!app.isCal) {
+      if (app.slowNext) { app.baseBpm = Math.max(58, app.baseBpm - 8); app.slowNext = false; }
+      app.bpm = st.stage === 'warm' ? clamp(app.baseBpm - 14 + app.warmDone * 5, 56, 150)
+        : clamp(app.baseBpm + Math.round(randF(-4, 6)), 58, 160);
+    }
+
+    if (st.stage === 'warm') {
+      const i = app.warmDone + 1, n = app.warmPeaks.length;
+      setCmd(`Разогрев ${i}/${n} · до ${sc(st.target)}`, `Дошёл до ${Math.round(pctToScale(st.target))} раньше — жми «Я на ${Math.round(pctToScale(st.target))}». До края не поведу.`);
+      speak(`Разогрев, ступень ${i}`);
+    } else if (app.dryTry) {
+      setCmd('Попытка сухого', 'Иди к краю как обычно. Ближе к 9 скажу «готовь мышцу».');
+      speak('Попытка сухого');
+    } else if (st.stage === 'edge') {
+      setCmd(`Подход к краю #${g.edge + 1}`, '«Близко» — на 8. «На краю» (9) — сразу стоп.');
+      speak('Подход к краю');
+    } else {
+      setCmd(`Калибровка · цикл ${g.edge + 1} из ${app.calTarget}`, 'Без таймера. «Близко» на 8, «На краю» — на 9.');
+      speak(`Калибровка, цикл ${g.edge + 1}`);
+    }
+    cue('go');
+    drawMarks(app.dryTry ? null : st.target ?? null, st.stage === 'warm' ? settings.warmCeiling : null);
+    render(); scheduleBeat();
+  }
+
+  function beginDozhim() {
+    app.phase = 'dozhim';
+    hideFeelPrompt();
+    setCmd('Дожим! Держи грань', 'Пара секунд на пике — потом стоп. Край — жми кнопку.');
+    cue('dozhim'); speak('Дожим');
+    render(); scheduleBeat();
+  }
+
+  function beginStop(sec, title, sub, isEdgeRest) {
+    stopMetro();
+    app.phase = 'stop';
+    app.phaseStart = app.activeSec;
+    app.phaseTarget = app.isCal ? null : sec;
+    app.readyBuffer = false;
+    app.restWasEdge = Boolean(isEdgeRest);
+    app.coolFrom = app.pct; app.coolStart = app.activeSec;
+    app.rcDone = false; closeRestCheck(); app.restN = (app.restN || 0) + 1;
+    hideFeelPrompt();
+    setCmd(title || 'СТОП. Руки убрать', sub || 'Длинный выдох, расслабь живот и промежность.');
+    cue('stop'); speak(title || 'Стоп');
+    drawMarks(null, null);
+    render();
+  }
+
+  function edgeRest() {
+    const need = M.coolTimeTo(Math.max(app.pct, 90), app.coolFloor, app.valley, profile.recover);
+    return clamp(Math.max(app.game.stopSeconds(), need), 10, 150);
+  }
+  function finishCycle(kind) {
+    const c = app.cycle;
+    if (!c) return;
+    c.end = app.activeSec; c.kind = kind; c.peak = Math.max(c.peak, app.pct);
+    app.cycles.push(c); app.cycle = null;
+  }
+
+  // Подход закончился по таймеру модели (края не было)
+  function cutCycle() {
+    const g = app.game;
+    g.cutSilently(app.activeSec);
+    const st = app.stage;
+    finishCycle('cut');
+    flushPractice();
+    if (st === 'warm') {
+      app.warmDone++;
+      const last = app.warmDone >= app.warmPeaks.length;
+      app.valley = M.valleyPct(app.cycles[app.cycles.length - 1].target ?? app.pct, false); // 7→4, 8→5 по ступени, а не по факту
+      const rest = clamp(M.coolTimeTo(app.pct, app.coolFloor, app.valley, profile.recover), 8, 90);
+      beginStop(rest, `Стоп. Отпусти до ${sc(app.valley)}`,
+        last ? 'Разогрев готов. Дальше — подходы к краю.' : 'Выдохни. Следующая ступень на балл выше.', false);
+    } else {
+      g.edge++; stats.totalEdges++; saveStats(); milestone();
+      app.valley = M.valleyPct(app.pct, true, g.edge - 1);
+      beginStop(edgeRest(), `Стоп · подход #${g.edge}`, `Руки убрать, выдох. Отпусти до ${sc(app.valley)} — и «Готов».`, true);
+    }
+  }
+
+  function pressEdge() {
+    const g = app.game;
+    if (!g || app.paused || (app.phase !== 'go' && app.phase !== 'dozhim')) return;
+    const e = app.activeSec - app.phaseStart;
+    const expected = g.tMed();
+    app.pct = 100;
+    g.pressEdge(app.activeSec);
+    const wasWarm = app.stage === 'warm';
+    finishCycle('edge');
+    g.edge++; stats.totalEdges++; flushPractice(); saveStats();
+    if (!app.isCal && e < expected * 0.85) app.slowNext = true;
+    if (wasWarm) {
+      app.warmDone = app.warmPeaks.length; // край уже был — разогрев закончен
+      toast('Край пришёл в разогреве — модель ускорит прогноз', 3200);
+    }
+    milestone();
+    if (app.isCal) {
+      const last = g.edge >= app.calTarget;
+      beginStop(null, last ? 'Последнее остывание' : `Стоп · замер ${g.edge}/${app.calTarget}`,
+        last ? 'Остынь и жми «Готов» — сохраню всё.' : 'Убери руку, выдохни. Остыл — «Готов».', true);
+    } else {
+      app.valley = M.valleyPct(100, true, g.edge - 1);
+      beginStop(edgeRest(), `Стоп · край #${g.edge}`, `Руки убрать, выдох. Отпусти до ${sc(app.valley)} — и «Готов».`, true);
+    }
+  }
+
+  function pressNear() {
+    const g = app.game;
+    if (!g || app.paused || app.phase !== 'go' || !g.inGo) return;
+    const e = app.activeSec - app.phaseStart;
+    const before = shownPct(e);
+    if (app.stage === 'warm') {
+      // «лестница»: ты сам говоришь, что дошёл до ступени — фиксируем и отпускаем
+      if (e < 3) return;
+      const tgt = app.cycle && app.cycle.target != null ? app.cycle.target : settings.warmCeiling;
+      app.nearConfirmUntil = 0;
+      if (app.cycle) app.cycle.feels++;
+      if (tgt > app.cycleStartPct + 3) g.applyFelt(e, tgt, 0.85, true);
+      logFeel(before, tgt);
+      app.pct = Math.max(before, Math.min(tgt, settings.warmCeiling + 2));
+      vibrate(25);
+      toast(Math.abs(before - tgt) < 4 ? `Ступень ${sc(tgt)} — в точку с моделью` : `Ступень ${sc(tgt)} · модель думала ${sc(before)} → учла`, 2600);
+      cutCycle();
+      return;
+    }
+    const early = e < 8 || before < 45;
+    // случайное раннее нажатие: просим подтвердить вторым нажатием
+    if (early && !(app.nearConfirmUntil > performance.now())) {
+      app.nearConfirmUntil = performance.now() + 3000;
+      vibrate(15); toast('Рано для «Близко». Нажми ещё раз, если правда близко', 2600);
+      return;
+    }
+    app.nearConfirmUntil = 0;
+    if (!g.markNear(app.activeSec)) return;
+    g.applyFelt(e, M.NEAR_PCT, early ? 0.45 : 0.85);
+    logFeel(before, M.NEAR_PCT);
+    vibrate(25);
+    if (early) toast('Учёл «Близко» мягко — оно было рано', 2400);
+    else toast(`Близко · модель думала ${sc(before)} → прогноз уточнён`, 2400);
+    replan(); render();
+  }
+
+  function armDry() {
+    app.dryArmed = true;
+    cue('dozhim'); speak('Готовь мышцу');
+    setCmd('Медленнее. Мышца наготове', 'Вдох животом. Первый толчок или «вот-вот» — жми «ЖМУ» и сжимай изо всех сил.');
+    if (settings.fullPaceControl) { app.bpm = Math.max(56, app.bpm - 18); scheduleBeat(); }
+    render();
+  }
+  function pressSqueeze() {
+    const g = app.game;
+    if (!g || app.paused || app.phase !== 'go' || !app.dryTry) return;
+    const e = app.activeSec - app.phaseStart;
+    app.dryPressPct = Math.max(shownPct(e), 95);
+    g.inGo = false; // это не «край» для модели времени — не пишем наблюдение
+    stopMetro(); hideFeelPrompt();
+    finishCycle('dry');
+    g.edge++; stats.totalEdges++; flushPractice(); saveStats();
+    app.phase = 'dry'; app.dryTry = false;
+    app.phaseStart = app.activeSec; app.phaseTarget = 12;
+    app.pct = Math.min(112, app.dryPressPct);
+    setCmd('ЖМИ! Держи замок', 'Изо всех сил 12 секунд. Дыши коротко — не задерживай. Рукой не двигай.');
+    cue('dry'); speak('Жми! Держи'); vibrate([400, 80, 400]);
+    drawMarks(null, null); render();
+  }
+  function beginDryRelax() {
+    app.phase = 'dryrelax'; app.phaseStart = app.activeSec; app.phaseTarget = 8;
+    setCmd('Отпусти полностью', 'Длинный выдох, живот и таз мягкие — мышца должна «упасть».');
+    cue('stop'); speak('Отпусти. Выдох');
+    render();
+  }
+  function askDry() {
+    app.phase = 'dryask';
+    setCmd('Как прошло?', '');
+    $('modal-dry').classList.remove('hidden');
+    render();
+  }
+  function answerDry(r) {
+    const g = app.game;
+    $('modal-dry').classList.add('hidden');
+    profile.dryLog.push({ p: round1(app.dryPressPct), r }); profile.dryLog = profile.dryLog.slice(-30); saveProfile();
+    const lim = sc(dryLimit());
+    if (r === 'clean') {
+      app.dryCatches++; stats.totalDryCatches++; app.dryCleanDone = true; saveStats();
+      toast(`Сухой засчитан. Граница ${lim}. Дальше обычные края — или заверши.`, 4200); speak('Отлично');
+    } else if (r === 'leak') {
+      toast(`Учёл: жми раньше — на «вот-вот», а не на толчке. Граница теперь ${lim}. Лучше завершить сессию.`, 5200);
+    } else {
+      toast(`Учёл: жми чуть позже, когда уже накатывает. Граница теперь ${lim}.`, 4200);
+    }
+    app.valley = M.valleyPct(100, true, g.edge - 1);
+    beginStop(clamp(edgeRest() * 1.3, 20, 100), r === 'clean' ? 'Отдых после сухого' : 'Отдых', 'Дыши по кругу. Остыл — «Готов».', true);
+  }
+
+  function afterStop() {
+    const g = app.game;
+    if (app.isCal && g.edge >= app.calTarget) { endSession(true); return; }
+    beginGo();
+  }
+
+  // «Остыл до N?» — спрашиваем, пока не выучили, как ты остываешь; потом раз в 4 паузы для проверки
+  function needRestCheck() {
+    return !app.isCal && app.valley != null && !app.readyBuffer && !app.rcDone && (profile.coolConf < 3 || app.restN % 4 === 0);
+  }
+  function openRestCheck() {
+    app.rcOpen = true; app.rcOpenAt = performance.now();
+    $('rc-h').textContent = `Остыл до ${Math.round(pctToScale(app.valley))}?`;
+    $('rest-check').classList.remove('hidden');
+    cue('check'); speak(`Остыл до ${Math.round(pctToScale(app.valley))}?`);
+    clearInterval(app.rcTimer);
+    app.rcTimer = setInterval(() => {
+      const left = 1 - (performance.now() - app.rcOpenAt) / 9000;
+      $('rc-timer').style.width = `${Math.max(0, left) * 100}%`;
+      if (app.paused) app.rcOpenAt += 100; // на паузе не истекает
+    }, 100);
+  }
+  function closeRestCheck() { app.rcOpen = false; clearInterval(app.rcTimer); $('rest-check').classList.add('hidden'); }
+  function answerRest(ans) {
+    if (!app.rcOpen || app.phase !== 'stop') return;
+    const e = app.activeSec - app.phaseStart;
+    const sinceCool = app.activeSec - app.coolStart;
+    closeRestCheck();
+    if (ans === 'no') {
+      // горячее, чем думала модель: остываешь медленнее
+      profile.recover = clamp(profile.recover * 1.2, 5, 600); profile.coolConf = 0;
+      app.coolFrom = scaleToPct(pctToScale(app.valley) + 1); app.coolStart = app.activeSec; app.pct = app.coolFrom;
+      app.phaseTarget = e + clamp(M.coolTimeTo(app.coolFrom, app.coolFloor, app.valley, profile.recover), 8, 45);
+      saveProfile(); toast('Ок, ждём ещё — запомню, что ты остываешь дольше', 2600);
+      render(); return;
+    }
+    if (ans === 'yes') M.learnCool(profile, app.coolFrom, app.valley, sinceCool, 0.35);
+    else profile.recover = clamp(profile.recover * 0.8, 5, 600);
+    profile.coolConf = Math.min(20, profile.coolConf + 1);
+    app.rcDone = true; saveProfile();
+    if (profile.coolConf === 3) toast('Понял, как ты остываешь — дальше паузы по модели, без вопросов', 3200);
+    startReadyBuffer();
+  }
+  function startReadyBuffer() {
+    app.readyBuffer = true;
+    app.phaseTarget = app.activeSec - app.phaseStart + randF(1.5, 3);
+    setCmd('Приготовься…', 'Старт через пару секунд.');
+    vibrate(25); render();
+  }
+  function pressReady() {
+    const g = app.game;
+    if (!g || app.paused || app.phase !== 'stop' || app.readyBuffer) return;
+    const rest = Math.max(1, app.activeSec - app.phaseStart);
+    if (app.valley != null && !app.rcDone) {
+      // сам сказал «Готов»: значит остыл до впадины за это время
+      M.learnCool(profile, app.coolFrom, app.valley, app.activeSec - app.coolStart, app.rcOpen ? 0.35 : 0.25);
+      profile.coolConf = Math.min(20, profile.coolConf + 1); saveProfile();
+    } else if (app.restWasEdge && app.valley == null) g.pressReady(rest); // калибровка: как раньше
+    closeRestCheck();
+    flushPractice();
+    if (app.isCal && g.edge >= app.calTarget) { endSession(true); return; }
+    startReadyBuffer();
+  }
+
+  function milestone() {
+    if (app.isCal || app.milestone || !app.game) return;
+    if (app.game.edge >= edgeTarget()) {
+      app.milestone = true;
+      toast(`Ориентир ${edgeTarget()} подходов выполнен — продолжай или завершай`, 4200);
+      speak('Ориентир выполнен');
+    }
+  }
+
+  /* =================== 9. ОЩУЩЕНИЯ =================== */
+  function logFeel(mPct, fPct) {
+    profile.feelLog.push({ m: round1(mPct), f: round1(fPct) });
+    if (profile.feelLog.length > 80) profile.feelLog.splice(0, profile.feelLog.length - 80);
+    app.feelMarks.push({ t: app.activeSec, m: mPct, f: fPct });
+    if (app.cycle) app.cycle.feels++;
+    saveProfile();
+  }
+  // Игрок сказал «я на f%» — это данные для формулы
+  function applyFeltReading(fPct, weight, source) {
+    const g = app.game;
+    if (!g) return;
+    fPct = clamp(fPct, 0, 105);
+    const isCheck = source === 'check';
+    if ((app.phase === 'go' || app.phase === 'dozhim') && g.inGo) {
+      const e = app.activeSec - app.phaseStart;
+      const before = shownPct(e);
+      if (isCheck) logFeel(before, fPct); else if (app.cycle) app.cycle.feels++;
+      if (e < 2) { app.cycleStartPct = fPct; g.cycleStartPct = fPct; app.pct = fPct; render(); return; }
+      // ниже старта подхода → остыл сильнее, двигаем старт; иначе — уточняем скорость (T)
+      if (fPct < app.cycleStartPct + 3 && g.rebaseStart(e, fPct)) app.cycleStartPct = g.cycleStartPct;
+      else g.applyFelt(e, fPct, weight, isCheck || g.feltInCycle === 0);
+      app.pct = modelPct(e);
+      if (app.stage === 'warm' && fPct >= settings.warmCeiling) {
+        toast('Ты уже у потолка разогрева — стоп', 2400);
+        cutCycle(); return;
+      }
+      if (app.stage === 'warm' && app.cycle && app.cycle.target != null && fPct >= app.cycle.target - 3) {
+        toast(`Ступень ${sc(app.cycle.target)} есть — стоп`, 2400);
+        cutCycle(); return;
+      }
+      if (app.phase === 'go') replan();
+      const diff = Math.round(fPct - before);
+      if (isCheck) toast(diff === 0 ? 'В точку с моделью' : `Модель ${sc(before)} · ты ${sc(fPct)} → ${diff > 0 ? 'укоротил' : 'продлил'} подход`, 2600);
+    } else if (app.phase === 'stop') {
+      app.pct = fPct; app.coolFrom = fPct; app.coolStart = app.activeSec; // остывание идёт от нового уровня
+    } else {
+      app.pct = fPct;
+    }
+    render();
+  }
+
+  let fpTimer = null;
+  function showFeelPrompt() {
+    app.fpShown = true; app.fpOpenAt = performance.now();
+    $('feel-prompt').classList.remove('hidden');
+    cue('check'); speak('Где ты сейчас?');
+    clearInterval(fpTimer);
+    fpTimer = setInterval(() => {
+      const left = 1 - (performance.now() - app.fpOpenAt) / 7000;
+      $('fp-timer').style.width = `${Math.max(0, left) * 100}%`;
+      if (left <= 0 || app.paused) hideFeelPrompt();
+    }, 100);
+  }
+  function hideFeelPrompt() { clearInterval(fpTimer); $('feel-prompt').classList.add('hidden'); }
+
+  /* =================== 10. ЦИКЛ 100 мс =================== */
+  let loopId = null;
+  function startLoop() {
+    clearInterval(loopId);
+    app.lastTick = performance.now();
+    loopId = setInterval(stepLoop, 100);
+  }
+  function stopLoop() { clearInterval(loopId); loopId = null; }
+
+  function stepLoop() {
+    const now = performance.now();
+    let dt = (now - app.lastTick) / 1000; app.lastTick = now;
+    if (!(dt > 0)) return; if (dt > 0.5) dt = 0.5;
+    if (app.screen !== 'game' || app.paused || app.stealth || !app.game) return;
+    app.activeSec += dt;
+    const e = app.activeSec - app.phaseStart;
+
+    if (!app.reminderFired && settings.reminderMin > 0 && app.activeSec >= settings.reminderMin * 60) {
+      app.reminderFired = true; cue('reminder');
+      toast(`Прошло ${settings.reminderMin} мин — прислушайся к телу`, 5000);
+      speak(`Прошло ${settings.reminderMin} минут`);
+    }
+
+    if (app.phase === 'go' || app.phase === 'dozhim') {
+      app.pct = shownPct(e); // в разогреве показ не выше потолка: подход режется раньше
+      if (app.cycle) app.cycle.peak = Math.max(app.cycle.peak, app.pct);
+
+      if (app.stage === 'edge' && !app.isCal && settings.difficulty === 'hard' && settings.fullPaceControl && app.phase === 'go') {
+        if (app.burstLeft > 0) {
+          app.burstLeft -= dt;
+          if (app.burstLeft <= 0) { app.bpm = app.baseBpm; scheduleBeat(); }
+        } else if ((app.burstTimer -= dt) <= 0 && (app.phaseTarget ?? 999) - e > 8) {
+          app.burstLeft = randF(5, 7); app.burstTimer = randF(12, 18);
+          app.bpm = clamp(app.baseBpm + randF(20, 32), 110, 175);
+          setCmd('Ускорение! Держи контроль', 'Короткий рывок темпа — не переходи грань.');
+          speak('Темп выше'); scheduleBeat();
+        }
+      }
+      if (app.fpAt !== null && !app.fpShown && e >= app.fpAt && app.phase === 'go') showFeelPrompt();
+      if (app.dryTry && app.phase === 'go' && !app.dryArmed && app.pct >= dryLimit() - 10) armDry();
+      if (app.phase === 'go' && app.dozhimAt !== null && e >= app.dozhimAt) { beginDozhim(); return; }
+      if (app.stage === 'warm' && app.phase === 'go' && !app.preCut && app.phaseTarget !== null && app.cycle && app.cycle.target != null
+        && e >= app.phaseTarget - 7 && e > 6 && app.pct < app.cycle.target - 6 && $('feel-prompt').classList.contains('hidden')) {
+        app.preCut = true; showFeelPrompt(); // модель режет раньше цели — спросим, где ты на самом деле
+      }
+      const holdCut = app.stage === 'warm' && app.preCut && !$('feel-prompt').classList.contains('hidden');
+      if (app.phaseTarget !== null && e >= app.phaseTarget && !holdCut) { cutCycle(); return; }
+    } else if (app.phase === 'stop') {
+      app.pct = M.coolPct(app.coolFrom, app.coolFloor, app.activeSec - app.coolStart, profile.recover);
+      if (app.phaseTarget !== null && e >= app.phaseTarget) {
+        if (needRestCheck()) {
+          if (!app.rcOpen) openRestCheck();
+          else if (performance.now() - app.rcOpenAt > 9000) { closeRestCheck(); afterStop(); return; } // молчит — едем по модели
+        } else { closeRestCheck(); afterStop(); return; }
+      }
+    } else if (app.phase === 'dry') {
+      app.pct = Math.max(85, app.pct - 0.5 * dt);
+      $('hold-bar').style.width = `${clamp(e / app.phaseTarget, 0, 1) * 100}%`;
+      if (e >= app.phaseTarget) { beginDryRelax(); return; }
+    } else if (app.phase === 'dryrelax') {
+      app.pct = Math.max(60, app.pct - 2.5 * dt);
+      if (e >= app.phaseTarget) { askDry(); return; }
+    }
+
+    const sec = Math.floor(app.activeSec);
+    if (sec !== app.lastSample) {
+      app.lastSample = sec;
+      app.timeline.push({ t: app.activeSec, p: round1(app.pct), ph: app.phase === 'stop' ? 's' : app.stage === 'warm' ? 'w' : app.stage === 'cal' ? 'c' : 'e' });
+    }
+    render();
+  }
+
+  /* =================== 11. ОТРИСОВКА =================== */
+  function render() {
+    const g = app.game;
+    if (!g || app.screen !== 'game') return;
+    const e = Math.max(0, app.activeSec - app.phaseStart);
+    const p = app.pct;
+    $('g-time').textContent = mmss(app.activeSec);
+    $('g-stage').textContent = app.isCal ? `Калибровка ${g.edge}/${app.calTarget}`
+            : app.stage === 'warm' ? `Разогрев ${Math.min(app.warmDone + 1, app.warmPeaks.length)}/${app.warmPeaks.length}`
+        : `Края ${g.edge}/${edgeTarget()}`;
+    $('btn-pause').textContent = app.paused ? 'Дальше' : 'Пауза';
+    $('btn-dry').classList.toggle('on', settings.goalDry);
+    $('btn-dry').textContent = settings.goalDry ? `Сухой ${sc(dryLimit())}` : 'Сухой';
+    $('dry-lim-val').textContent = sc(dryLimit());
+
+    const arc = $('g-arc');
+    arc.setAttribute('d', arcPath(0, Math.max(0.5, Math.min(PMAX, p))));
+    arc.setAttribute('stroke', zoneColor(p));
+    $('g-pct').innerHTML = `${sc(p)}<small>/10</small>`;
+    $('g-scale').textContent = `${scaleWord(p)}${app.isCal || (app.phase === 'go' && g.feltInCycle === 0) ? ' · оценка' : ''}`;
+
+    let timer = '';
+    if ((app.phase === 'go' || app.phase === 'dozhim') && app.phaseTarget !== null) timer = `до стопа ${Math.ceil(app.phaseTarget - e)}с`;
+    else if (app.phase === 'go' && app.isCal) timer = `замер ${mmss(e)}`;
+    else if (app.phase === 'go' && app.dryTry) timer = `сам · ${mmss(e)}`;
+    else if (app.phase === 'stop') timer = app.rcOpen ? `отдых ${mmss(e)} · жду ответ` : app.phaseTarget !== null ? `отдых ${Math.max(0, Math.ceil(app.phaseTarget - e))}с` : `отдых ${mmss(e)}`;
+    else if (app.phase === 'dry') timer = `держи ${Math.max(0, Math.ceil(app.phaseTarget - e))}с`;
+    else if (app.phase === 'dryrelax') timer = `отпусти ${Math.max(0, Math.ceil(app.phaseTarget - e))}с`;
+    if (app.phase === 'go' && settings.fullPaceControl && !app.isCal) timer += ` · ${Math.round(app.bpm)} уд/мин`;
+    $('g-timer').textContent = timer;
+
+    const badge = app.phase === 'stop' ? (app.readyBuffer ? 'ПРИГОТОВЬСЯ' : 'ОТДЫХ')
+      : app.phase === 'dozhim' ? 'ДОЖИМ' : app.phase === 'dry' ? 'ДЕРЖИ ЗАМОК' : app.phase === 'dryrelax' ? 'ОТПУСТИ' : app.phase === 'dryask' ? 'СУХОЙ'
+        : app.isCal ? 'КАЛИБРОВКА' : app.stage === 'warm' ? 'РАЗОГРЕВ' : app.dryTry ? 'ПОПЫТКА СУХОГО' : 'ПОДХОД К КРАЮ';
+    $('g-badge').textContent = app.paused ? 'ПАУЗА' : badge;
+    setStateClass();
+
+    $('dock-go').classList.toggle('hidden', app.phase !== 'go' || app.dryTry);
+    $('dock-drytry').classList.toggle('hidden', app.phase !== 'go' || !app.dryTry);
+    $('btn-squeeze-sub').textContent = app.dryArmed ? 'толчок / «вот-вот» — сразу сюда' : `порог ~${sc(dryLimit())}, пока рано`;
+    // дыхание: вдох 4 — выдох 6 в паузах
+    const showBr = (app.phase === 'stop' && !app.readyBuffer) || app.phase === 'dryrelax';
+    const br = $('breath');
+    if (showBr && br.classList.contains('hidden')) { app.brStart = performance.now(); br.classList.remove('hidden'); }
+    else if (!showBr) br.classList.add('hidden');
+    if (showBr) {
+      const t = ((performance.now() - app.brStart) / 1000) % 10, inh = t < 4, ball = $('br-ball');
+      if (inh !== ball.classList.contains('in')) ball.className = `br-ball ${inh ? 'in' : 'out'}`;
+      $('br-word').textContent = inh ? `Вдох · ${Math.ceil(4 - t)}` : `Выдох · ${Math.ceil(10 - t)}`;
+      $('br-hint').textContent = inh ? 'носом, живот вперёд, таз мягкий' : 'медленно ртом, плечи и челюсть мягкие';
+    }
+    $('dock-dozhim').classList.toggle('hidden', app.phase !== 'dozhim');
+    $('dock-stop').classList.toggle('hidden', app.phase !== 'stop');
+    $('dock-dry').classList.toggle('hidden', app.phase !== 'dry');
+    const marked = g.nearElapsed !== null;
+    $('btn-near').disabled = app.paused || marked;
+    $('btn-near').classList.toggle('marked', marked);
+    $('btn-near').firstChild.nodeValue = app.stage === 'warm' && app.cycle && app.cycle.target != null ? `Я НА ${Math.round(pctToScale(app.cycle.target))}` : 'БЛИЗКО';
+    $('btn-near-sub').textContent = marked ? `отмечено на ${mmss(g.nearElapsed)}` : app.stage === 'warm' ? 'дошёл до ступени — стоп' : 'это 8 из 10';
+    $('btn-ready').disabled = app.readyBuffer;
+    $('btn-ready-sub').textContent = app.readyBuffer ? 'старт через пару секунд' : app.restWasEdge ? 'остыл — запомню время' : 'дальше';
+    $('stop-helper').classList.toggle('hidden', !app.restWasEdge || app.rcOpen);
+    if (app.phase === 'stop' && app.valley != null && !app.readyBuffer && profile.coolConf >= 3) $('stop-helper').textContent = 'Паузу считаю сам — знаю, как ты остываешь. Можно «Готов» раньше.';
+    else $('stop-helper').textContent = 'Ушли подёргивания, дыхание ровное — жми «Готов»';
+    if (app.phase !== 'stop' && app.rcOpen) closeRestCheck();
+
+    if (dragV === null) {
+      $('adj-range').value = pctToScale(p).toFixed(1);
+      $('adj-val').textContent = pctToScale(p).toFixed(1);
+    }
+    const shifted = app.phase === 'go' && Math.abs(g.liveShift) > 0.01;
+    $('btn-adj-reset').classList.toggle('hidden', !shifted);
+    $('g-caption').textContent = app.phase === 'dozhim' ? 'Дожим: держи грань пару секунд. Край — сразу «На краю».'
+      : app.dryTry && app.dryArmed ? 'Медленные движения, ровное дыхание. Ждёшь первый толчок — и сразу «ЖМУ».'
+      : app.phase === 'dry' ? 'Сжатие на максимум. Волна пройдёт за несколько секунд.' : caption(p);
+  }
+
+  function updateVisibility() {
+    ['start', 'game', 'result'].forEach((s) => $(`screen-${s}`).classList.toggle('hidden', app.stealth || app.screen !== s));
+    $('screen-stealth').classList.toggle('hidden', !app.stealth);
+    document.title = app.stealth ? 'Системный монитор' : app.screen === 'game' ? 'Таймер фокуса • Активно' : 'Таймер фокуса • Сессия';
+    setStateClass();
+  }
+
+  /* =================== 12. СТАРТОВЫЙ ЭКРАН =================== */
+  function renderStart() {
+    const fit = M.fitModel(profile);
+    const anchors = M.coldAnchors(profile);
+    const isCal = settings.runMode === 'calibration';
+    const chipCal = $('chip-cal');
+    chipCal.className = `chip ${anchors >= 3 ? 'ok' : 'warn'}`;
+    chipCal.querySelector('span').textContent = anchors >= 3 ? `Модель знает тебя · ${anchors} ${plural(anchors, 'замер', 'замера', 'замеров')}` : `Калибровка: ${anchors}/3 замеров`;
+    const fs = M.feelStats(profile.feelLog);
+    $('chip-feel').querySelector('span').textContent = fs ? `Чувство шкалы ${scErr(fs.mae)} балла` : 'Чувство шкалы: нет сверок';
+
+    document.querySelectorAll('[data-runmode]').forEach((b) => b.classList.toggle('on', b.dataset.runmode === settings.runMode));
+    $('mode-note').textContent = isCal
+      ? '4 цикла до настоящего края без таймера. Жми «На краю» честно — это якоря для формулы. Холодный старт — самый ценный.'
+      : anchors < 3 ? 'Модель ещё не знает тебя: разогрев будет осторожным. Лучше сначала пройди калибровку.'
+        : 'Разогрев ступенями до потолка, затем подходы к краю. Длину каждого считает формула.';
+    document.querySelectorAll('[data-warmth]').forEach((b) => b.classList.toggle('on', Number(b.dataset.warmth) === settings.warmth));
+
+    const btn = $('btn-start');
+    btn.classList.toggle('cal', isCal);
+    btn.textContent = isCal ? 'Начать калибровку' : 'Начать сессию';
+
+    $('plan-card').classList.toggle('hidden', isCal);
+    if (!isCal) {
+      const peaks = M.warmPeaks(stepsCount(settings.warmth), settings.warmCeiling);
+      const pv = M.previewPlan(profile, { level: settings.difficulty, warmth: settings.warmth, peaks, edges: edgeTarget() });
+      const box = $('plan-steps'); box.textContent = '';
+      pv.steps.forEach((s) => {
+        const d = document.createElement('div');
+        d.className = `st ${s.isEdge ? 'e' : 'w'}`;
+        d.style.height = `${Math.max(8, (pctToScale(s.isEdge ? s.peak : s.target) / 10) * 100)}%`;
+        d.title = `${s.isEdge ? 'Край' : 'Разогрев'} · до ${sc(s.peak)} · ${fmtSec(s.dur)}`;
+        box.appendChild(d);
+      });
+      const nw = pv.steps.filter((s) => !s.isEdge);
+      const ne = pv.steps.filter((s) => s.isEdge);
+      $('plan-time').textContent = `≈ ${Math.max(1, Math.round(pv.totalSec / 60))} мин`;
+      $('plan-left').textContent = nw.length ? nw.map((s) => `${Math.round(pctToScale(s.target))}↘${Math.round(pctToScale(M.valleyPct(s.target, false)))}`).join(' → ') + ' → край' : 'сразу к краю';
+      $('plan-right').textContent = `${ne.length} × ${sc(LEVELS[settings.difficulty].edgePeak)}↘5–6`;
+      const warmPeakMax = nw.length ? Math.max(...nw.map((s) => s.peak)) : 0;
+      $('plan-note').textContent = nw.length && warmPeakMax < settings.warmCeiling - 8
+        ? `Модель пока осторожна и может остановить ступень раньше — тогда спросит, где ты. Дошёл до цели сам — жми «Я на 7».`
+        : `До края с нуля ≈ ${fmtSec(Math.exp(fit.mu))}. Подход режется по формуле, твои ощущения её поправляют.`;
+    }
+    $('st-practice').textContent = practiceHM(stats.totalPracticeSec);
+    $('st-edges').textContent = String(stats.totalEdges);
+    $('st-streak').textContent = String(profile.cleanStreak);
+  }
+
+  function renderSettings() {
+    document.querySelectorAll('[data-difficulty]').forEach((b) => b.classList.toggle('on', b.dataset.difficulty === settings.difficulty));
+    const L = LEVELS[settings.difficulty];
+    $('diff-note').textContent = `Ведёт к ${sc(L.edgePeak)} из 10${L.dozhimSec ? `, в конце дожим ${L.dozhimSec}с` : ''}. Ориентир — ${L.edges} подходов.` +
+      (settings.difficulty === 'hard' ? ' Есть рывки темпа.' : '');
+    const ce = $('chips-edges'); ce.textContent = '';
+    ['auto', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((v) => {
+      const b = document.createElement('button');
+      b.textContent = v === 'auto' ? 'авто' : String(v);
+      b.classList.toggle('on', v === 'auto' ? settings.edgeTargetOverride === null : settings.edgeTargetOverride === v);
+      b.onclick = () => { settings.edgeTargetOverride = v === 'auto' ? null : v; commit(); };
+      ce.appendChild(b);
+    });
+    $('edges-label').textContent = settings.edgeTargetOverride === null ? `авто (${L.edges})` : String(settings.edgeTargetOverride);
+    $('range-ceil').value = settings.warmCeiling;
+    $('ceil-label').textContent = `${sc(settings.warmCeiling)} / 10`;
+    const cs = $('chips-steps'); cs.textContent = '';
+    ['auto', 0, 1, 2, 3, 4].forEach((v) => {
+      const b = document.createElement('button');
+      b.textContent = v === 'auto' ? 'авто' : String(v);
+      b.classList.toggle('on', settings.warmSteps === v);
+      b.onclick = () => { settings.warmSteps = v; commit(); };
+      cs.appendChild(b);
+    });
+    $('steps-label').textContent = settings.warmSteps === 'auto' ? `авто (${stepsCount(settings.warmth)})` : String(settings.warmSteps);
+    const sw = (id, v) => $(id).setAttribute('aria-pressed', String(v));
+    sw('sw-train', settings.scaleTraining); sw('sw-pace', settings.fullPaceControl); sw('sw-dry', settings.goalDry);
+    sw('sw-sound', settings.soundEnabled); sw('sw-voice', settings.voiceEnabled); sw('sw-vibro', settings.vibrationEnabled && canVibrate);
+    $('dry-box').classList.toggle('hidden', !settings.goalDry);
+    const dt_ = dryLearned();
+    $('range-dry').value = Math.round(dryLimit());
+    $('dry-label').textContent = `${sc(dryLimit())} / 10`;
+    const adj = settings.dryAdj ? ` · твой сдвиг ${settings.dryAdj > 0 ? '+' : '−'}${(Math.abs(settings.dryAdj) * 0.08).toFixed(1)}` : '';
+    $('dry-learn').textContent = (dt_.n ? `по попыткам ${sc(dt_.pct)} (${dt_.n})` : 'пока без попыток') + adj;
+    $('btn-dry-reset').classList.toggle('hidden', !settings.dryAdj);
+    document.querySelectorAll('[data-dryafter]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.dryafter) === settings.dryAfter); b.onclick = () => { settings.dryAfter = Number(b.dataset.dryafter); commit(); }; });
+    $('btn-kegel').textContent = `Тренировка мышцы · 3 мин${stats.kegels ? ` · сделано ${stats.kegels}` : ''}`;
+    document.querySelectorAll('[data-rem]').forEach((b) => b.classList.toggle('on', Number(b.dataset.rem) === settings.reminderMin));
+    $('sw-vibro').disabled = !canVibrate;
+    $('vibro-sub').textContent = canVibrate ? '' : 'не поддерживается этим браузером (iPhone)';
+    $('sw-voice').disabled = !canSpeak;
+    $('voice-sub').textContent = canSpeak ? (ruVoice ? `голос: ${ruVoice.name}` : 'русский голос устройства') : 'не поддерживается браузером';
+  }
+
+  function renderProfile() {
+    const fit = M.fitModel(profile);
+    $('pf-mean').textContent = fmtSec(Math.exp(fit.mu));
+    $('pf-sigma').textContent = `±${Math.round((Math.exp(fit.sigma) - 1) * 100)}%`;
+    $('pf-recover').textContent = fmtSec(profile.recover);
+    $('pf-k').textContent = profile.curveK.toFixed(1);
+    $('pf-anchors').textContent = String(M.coldAnchors(profile));
+    const fs = M.feelStats(profile.feelLog);
+    $('pf-feel').textContent = fs ? scErr(fs.mae) : '—';
+    $('pf-feel-note').textContent = fs
+      ? `По ${fs.n} сверкам ты ${Math.abs(fs.bias) < 3 ? 'оцениваешь себя почти как модель' : fs.bias > 0 ? `обычно чувствуешь себя на ${Math.round(fs.bias)}% выше модели` : `обычно чувствуешь себя на ${Math.round(-fs.bias)}% ниже модели`}. ${profile.curveK >= 1.5 ? 'Накал у тебя резко ускоряется у края — «Близко» жми чуть раньше, чем кажется.' : 'Накал растёт довольно ровно — край предсказуемый.'}`
+      : 'Сверок пока нет. Включи «Сверку шкалы» в настройках — так учишься понимать свою шкалу.';
+    const h = $('pf-hist'); h.textContent = '';
+    const rows = stats.history.slice(-10).reverse();
+    if (!rows.length) { h.innerHTML = '<div><span>Пока пусто</span><span></span></div>'; return; }
+    rows.forEach((r) => {
+      const d = document.createElement('div');
+      const dt = new Date(r.date);
+      d.innerHTML = `<span>${dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} · ${r.mode === 'cal' ? 'калибровка' : 'сессия'}${r.fails ? ' · срыв' : ''}</span><span>${mmss(r.dur)} · ${r.edges} кр.${r.mae != null ? ` · ${scErr(r.mae)}` : ''}</span>`;
+      h.appendChild(d);
+    });
+  }
+
+  function commit() { saveSettings(); renderStart(); renderSettings(); }
+
+  /* =================== 13. ЗАПУСК / ФИНИШ =================== */
+  function launch() {
+    unlockAudio();
+    const isCal = settings.runMode === 'calibration';
+    app.isCal = isCal;
+    const lvl = isCal ? 'easy' : settings.difficulty;
+    app.game = new M.Game(profile, lvl, settings.warmth, saveProfile);
+    Object.assign(app, { activeSec: 0, lastSavedSec: 0, phaseStart: 0, paused: false, stealth: false, dryCatches: 0, dryTry: false, dryArmed: false, dryCleanDone: false,
+      reminderFired: false, milestone: false, slowNext: false, cycles: [], timeline: [], feelMarks: [], lastSample: -1,
+      warmDone: 0, cycle: null, beat: 0 });
+    app.baseBpm = LEVELS[lvl].bpm; app.bpm = app.baseBpm;
+    app.warmPeaks = isCal ? [] : M.warmPeaks(stepsCount(settings.warmth), settings.warmCeiling);
+    app.pct = startPctByWarmth[settings.warmth];
+    app.screen = 'game';
+    closeSheets(); updateVisibility(); syncWake();
+    if (settings.warmth === 3) {
+      app.stage = isCal ? 'cal' : 'warm';
+      beginStop(randF(15, 20), 'Сначала остынь', 'Старт почти на краю — сбросим пик перед первым подходом.', false);
+      if (isCal) app.phaseTarget = randF(15, 20); // в калибровке тоже даём остыть по таймеру
+    } else {
+      beginGo();
+    }
+    startLoop();
+  }
+
+  function endSession(clean) {
+    stopLoop(); stopMetro(); hush(); hideFeelPrompt();
+    const g = app.game;
+    if (!g) return;
+    if (app.cycle) finishCycle(app.phase === 'stop' ? 'cut' : 'abort');
+    flushPractice();
+    const { nextLevel, leveledUp } = g.finishSession(!app.isCal);
+    const hadFails = g.sessionFails > 0 || !clean;
+    if (!hadFails && app.activeSec > stats.bestSessionSec) stats.bestSessionSec = Math.floor(app.activeSec);
+    const sessFeels = app.feelMarks;
+    const mae = sessFeels.length ? Math.round(sessFeels.reduce((a, x) => a + Math.abs(x.f - x.m), 0) / sessFeels.length) : null;
+    stats.history.push({ date: Date.now(), dur: Math.round(app.activeSec), edges: g.edge, dry: app.dryCatches, fails: g.sessionFails, mode: app.isCal ? 'cal' : 'inf', mae });
+    stats.history = stats.history.slice(-40);
+    saveStats();
+    if (!app.isCal && nextLevel !== settings.difficulty) { settings.difficulty = nextLevel; saveSettings(); }
+
+    const fit = M.fitModel(profile);
+    $('res-kicker').textContent = hadFails ? 'СОХРАНЕНО · БЫЛ СРЫВ' : app.isCal ? 'КАЛИБРОВКА ЗАВЕРШЕНА' : 'СЕССИЯ СОХРАНЕНА';
+    $('res-kicker').style.color = hadFails ? 'var(--amber)' : 'var(--green)';
+    $('res-title').textContent = hadFails ? 'Модель стала точнее' : app.isCal ? 'Якоря записаны' : 'Отличный контроль';
+    $('res-desc').textContent = hadFails ? 'Срыв учтён — следующие подходы будут короче.'
+      : app.isCal ? `Замеров: ${g.edge} из ${app.calTarget}. Теперь разогрев и подходы будут точнее.`
+        : 'Все подходы и ощущения записаны в модель.';
+    const banner = $('res-banner');
+    if (!app.isCal && nextLevel !== g.level) {
+      banner.textContent = leveledUp ? `Сложность повышена: «${LEVELS[nextLevel].label}»` : `Сложность смягчена: «${LEVELS[nextLevel].label}»`;
+      banner.classList.remove('hidden');
+    } else banner.classList.add('hidden');
+
+    const warmCycles = app.cycles.filter((c) => c.stage === 'warm');
+    $('res-time').textContent = mmss(app.activeSec);
+    $('res-edges').textContent = String(g.edge);
+    $('res-peak').textContent = warmCycles.length ? sc(Math.max(...warmCycles.map((c) => c.peak))) : '—';
+    $('res-feel').textContent = mae != null ? scErr(mae) : '—';
+    $('res-mean').textContent = fmtSec(Math.exp(fit.mu));
+    $('res-recover').textContent = fmtSec(profile.recover);
+    $('res-k').textContent = profile.curveK.toFixed(1);
+    $('res-gamma').textContent = fit.gamma.toFixed(2);
+    const fs = M.feelStats(profile.feelLog);
+    $('res-feel-note').textContent = mae != null
+      ? `В этой сессии ты ошибался в среднем на ${mae}% (всего ±${Math.round(fs.mae)}%). Цель — ±5%.`
+      : 'Сверок не было — включи «Сверку шкалы», чтобы учиться читать себя.';
+    drawChart(); renderCycles();
+
+    app.screen = 'result'; app.paused = false;
+    syncWake(); renderStart(); updateVisibility();
+    speak(hadFails ? 'Сессия сохранена' : 'Отлично, сессия сохранена');
+  }
+
+  function drawChart() {
+    const svg = $('res-chart');
+    const W = 340, H = 170, L = 26, B = 18, T = 8;
+    const tl = app.timeline;
+    const total = Math.max(10, app.activeSec);
+    const x = (t) => L + ((W - L - 6) * t) / total;
+    const y = (p) => T + (H - T - B) * (1 - clamp(p, 0, 105) / 105);
+    let s = '';
+    // полосы фаз
+    let segStart = 0, cur = tl.length ? tl[0].ph : null;
+    const col = { w: 'rgba(251,191,36,.13)', e: 'rgba(244,63,94,.13)', s: 'rgba(96,165,250,.10)', c: 'rgba(96,165,250,.16)' };
+    for (let i = 1; i <= tl.length; i++) {
+      const ph = i < tl.length ? tl[i].ph : null;
+      if (ph !== cur) {
+        const x0 = x(tl[segStart].t), x1 = x(i < tl.length ? tl[i].t : total);
+        s += `<rect x="${x0.toFixed(1)}" y="${T}" width="${Math.max(0.5, x1 - x0).toFixed(1)}" height="${H - T - B}" fill="${col[cur] || 'none'}"/>`;
+        segStart = i; cur = ph;
+      }
+    }
+    [3, 5, 7, 9].forEach((v) => {
+      const p = scaleToPct(v);
+      s += `<line x1="${L}" x2="${W - 6}" y1="${y(p)}" y2="${y(p)}" stroke="${v === 9 ? 'rgba(244,63,94,.6)' : 'rgba(255,255,255,.06)'}" ${v === 9 ? 'stroke-dasharray="4 3"' : ''}/>`;
+      s += `<text x="${L - 4}" y="${y(p) + 3}" text-anchor="end" font-size="9" fill="#5b6377">${v}</text>`;
+    });
+    if (!app.isCal) s += `<line x1="${L}" x2="${W - 6}" y1="${y(settings.warmCeiling)}" y2="${y(settings.warmCeiling)}" stroke="rgba(251,191,36,.55)" stroke-dasharray="2 3"/>`;
+    if (tl.length > 1) {
+      const pts = tl.map((d) => `${x(d.t).toFixed(1)},${y(d.p).toFixed(1)}`).join(' ');
+      s += `<polyline points="${pts}" fill="none" stroke="#e8edf7" stroke-width="1.8" stroke-linejoin="round"/>`;
+    }
+    app.feelMarks.forEach((f) => {
+      s += `<line x1="${x(f.t)}" x2="${x(f.t)}" y1="${y(f.m)}" y2="${y(f.f)}" stroke="rgba(167,139,250,.6)"/>`;
+      s += `<circle cx="${x(f.t)}" cy="${y(f.f)}" r="3.2" fill="#a78bfa"/>`;
+    });
+    app.cycles.filter((c) => c.kind === 'edge').forEach((c) => { s += `<circle cx="${x(c.end)}" cy="${y(100)}" r="3.5" fill="#f43f5e"/>`; });
+    s += `<text x="${L}" y="${H - 4}" font-size="9" fill="#5b6377">0:00</text><text x="${W - 6}" y="${H - 4}" font-size="9" fill="#5b6377" text-anchor="end">${mmss(total)}</text>`;
+    svg.innerHTML = s;
+  }
+
+  function renderCycles() {
+    const box = $('res-cycles'); box.textContent = '';
+    if (!app.cycles.length) { box.innerHTML = '<p class="note">Подходов не было.</p>'; return; }
+    const KIND = { cut: 'стоп по формуле', edge: 'край (ты)', dry: 'жал на замок', fail: 'срыв', abort: 'прервано' };
+    app.cycles.forEach((c, i) => {
+      const d = document.createElement('div');
+      d.className = 'cyc';
+      const cls = c.stage === 'warm' ? 'w' : c.stage === 'cal' ? 'c' : 'e';
+      const name = c.stage === 'warm' ? `Разогрев · цель ${sc(c.target)}` : c.stage === 'cal' ? 'Замер калибровки' : c.stage === 'drytry' ? 'Попытка сухого' : 'Подход к краю';
+      d.innerHTML = `<div class="n ${cls}">${i + 1}</div><div>${name}<small>${KIND[c.kind] || c.kind}${c.feels ? ` · сверок ${c.feels}` : ''}</small></div><div class="r">${sc(Math.min(100, c.peak))}<small>${fmtSec(c.end - c.startAt)}</small></div>`;
+      box.appendChild(d);
+    });
+  }
+
+  /* =================== 14. ПАУЗА, МАСКИРОВКА =================== */
+  function togglePause() {
+    if (app.screen !== 'game') return;
+    app.paused = !app.paused;
+    if (app.paused) { stopMetro(); hush(); hideFeelPrompt(); }
+    else { app.lastTick = performance.now(); scheduleBeat(); }
+    syncWake(); render();
+  }
+  function toggleStealth() {
+    app.stealth = !app.stealth;
+    if (app.stealth) { hush(); hideFeelPrompt(); closeSheets(); if (app.screen === 'game' && !app.paused) { app.paused = true; stopMetro(); } }
+    else if (app.screen === 'game') { app.lastTick = performance.now(); render(); }
+    syncWake(); updateVisibility();
+  }
+
+  /* =================== 15. ШТОРКИ =================== */
+  function openSheet(id) { closeSheets(); app.sheet = id; $(id).classList.remove('hidden'); if (id === 'sheet-settings') renderSettings(); else renderProfile(); }
+  function closeSheets() { document.querySelectorAll('.sheet').forEach((s) => s.classList.add('hidden')); app.sheet = null; disarm(); }
+  document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close-sheet]')) closeSheets(); }));
+
+  /* =================== 16. БЭКАП =================== */
+  const payload = () => ({ version: 5, exportedAt: new Date().toISOString(), settings, profile, stats });
+  $('btn-export').onclick = () => {
+    try {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], { type: 'application/json' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `focus_backup_${new Date().toISOString().slice(0, 10)}.json` });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Бэкап скачан');
+    } catch { toast('Скачивание недоступно — скопируй код', 3000, true); }
+  };
+  $('btn-copy').onclick = async () => {
+    const txt = JSON.stringify(payload());
+    try { await navigator.clipboard.writeText(txt); toast('Код бэкапа скопирован'); }
+    catch { $('paste-box').classList.remove('hidden'); $('paste-area').value = txt; $('paste-area').select(); toast('Выдели и скопируй код из поля', 3000); }
+  };
+  $('btn-import').onclick = () => { $('input-file').value = ''; $('input-file').click(); };
+  $('input-file').onchange = (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => importJson(String(r.result || '')); r.onerror = () => toast('Не удалось прочитать файл', 3000, true); r.readAsText(f);
+  };
+  $('btn-paste').onclick = () => { const b = $('paste-box'); b.classList.toggle('hidden'); $('paste-err').classList.add('hidden'); if (!b.classList.contains('hidden')) $('paste-area').focus(); };
+  $('btn-restore').onclick = () => importJson($('paste-area').value);
+  function importJson(text) {
+    const err = (m) => { $('paste-err').textContent = m; $('paste-err').classList.remove('hidden'); $('paste-box').classList.remove('hidden'); toast(m, 3000, true); };
+    let o; try { o = JSON.parse((text || '').trim()); } catch { return err('Некорректный JSON — скопирован не полностью?'); }
+    if (!o || typeof o !== 'object' || !(o.settings || o.profile || o.stats)) return err('Не найдены settings / profile / stats');
+    if (o.settings) { settings = sanitizeSettings(o.settings); saveSettings(); }
+    if (o.profile) { profile = M.sanitizeProfile(o.profile); saveProfile(); }
+    if (o.stats) { stats = sanitizeStats(o.stats); saveStats(); }
+    $('paste-box').classList.add('hidden'); $('paste-area').value = '';
+    renderStart(); renderSettings(); toast('Данные восстановлены');
+  }
+  // двухшаговые кнопки
+  let armed = null, armT = null;
+  function disarm() {
+    clearTimeout(armT); armed = null;
+    $('btn-reset-settings').textContent = 'Сбросить настройки'; $('btn-wipe').textContent = 'Стереть всё';
+    $('btn-reset-settings').classList.remove('armed'); $('btn-wipe').classList.remove('armed');
+  }
+  function twoStep(id, label, action) {
+    $(id).onclick = () => {
+      if (armed !== id) { disarm(); armed = id; $(id).classList.add('armed'); $(id).textContent = label; vibrate(20); armT = setTimeout(disarm, 4000); return; }
+      disarm(); action();
+    };
+  }
+  twoStep('btn-reset-settings', 'Точно сбросить?', () => { settings = defaultSettings(); saveSettings(); commit(); toast('Настройки сброшены, модель цела'); });
+  twoStep('btn-wipe', 'Удалить навсегда?', () => {
+    try { Object.keys(localStorage).filter((k) => k.startsWith('edge_')).forEach((k) => localStorage.removeItem(k)); } catch {}
+    settings = defaultSettings(); profile = M.newProfile(); stats = defaultStats(); app.game = null;
+    commit(); renderProfile(); toast('Все данные стёрты');
+  });
+
+  /* =================== 17. СОБЫТИЯ =================== */
+  document.querySelectorAll('[data-runmode]').forEach((b) => (b.onclick = () => { settings.runMode = b.dataset.runmode; commit(); }));
+  document.querySelectorAll('[data-warmth]').forEach((b) => (b.onclick = () => { settings.warmth = Number(b.dataset.warmth); commit(); }));
+  document.querySelectorAll('[data-difficulty]').forEach((b) => (b.onclick = () => { settings.difficulty = b.dataset.difficulty; commit(); }));
+  document.querySelectorAll('[data-rem]').forEach((b) => (b.onclick = () => { settings.reminderMin = Number(b.dataset.rem); commit(); }));
+  $('range-ceil').oninput = (e) => { settings.warmCeiling = clamp(Number(e.target.value), 65, 92); commit(); };
+  $('range-dry').oninput = (e) => { setDryLimit(Number(e.target.value)); renderSettings(); };
+  $('btn-dry-reset').onclick = () => { settings.dryAdj = 0; saveSettings(); renderSettings(); };
+  $('btn-dry-minus').onclick = () => { setDryLimit(dryLimit() - 1); toast(`Граница сухого ${sc(dryLimit())}`, 1200); };
+  $('btn-dry-plus').onclick = () => { setDryLimit(dryLimit() + 1); toast(`Граница сухого ${sc(dryLimit())}`, 1200); };
+  $('sw-train').onclick = () => { settings.scaleTraining = !settings.scaleTraining; commit(); };
+  $('sw-pace').onclick = () => { settings.fullPaceControl = !settings.fullPaceControl; commit(); };
+  $('sw-dry').onclick = () => { settings.goalDry = !settings.goalDry; commit(); };
+  $('sw-sound').onclick = () => { unlockAudio(); settings.soundEnabled = !settings.soundEnabled; commit(); if (settings.soundEnabled) cue('ok'); };
+  $('sw-voice').onclick = () => { settings.voiceEnabled = !settings.voiceEnabled; commit(); if (settings.voiceEnabled) speak('Голос включён'); };
+  $('sw-vibro').onclick = () => { settings.vibrationEnabled = !settings.vibrationEnabled; commit(); vibrate([40, 40, 40]); };
+  $('btn-open-settings').onclick = () => openSheet('sheet-settings');
+  $('btn-open-profile').onclick = () => openSheet('sheet-profile');
+  $('btn-start').onclick = launch;
+  $('btn-res-new').onclick = launch;
+  $('btn-res-menu').onclick = () => { app.screen = 'start'; renderStart(); updateVisibility(); };
+
+  $('btn-near').onclick = pressNear;
+  $('btn-edge').onclick = pressEdge;
+  $('btn-dozhim-edge').onclick = pressEdge;
+  $('btn-ready').onclick = pressReady;
+  $('btn-squeeze').onclick = () => pressSqueeze();
+  $('btn-dry-abort').onclick = () => { if (app.phase === 'go' && app.dryTry && !app.paused) { toast('Ок, попытка позже — сейчас отдых', 2200); cutCycle(); } };
+  $('btn-dry-edge').onclick = () => pressEdge();
+  document.querySelectorAll('[data-dryres]').forEach((b) => { b.onclick = () => answerDry(b.dataset.dryres); });
+  $('btn-pause').onclick = togglePause;
+  $('btn-dry').onclick = () => {
+    settings.goalDry = !settings.goalDry; app.dryCleanDone = false; saveSettings();
+    toast(settings.goalDry ? `Сухой: вкл · попытка после ${settings.dryAfter} ${plural(settings.dryAfter, 'края', 'краёв', 'краёв')}, порог ${sc(dryLimit())}` : 'Сухой: выкл', 2400);
+    drawMarks(app.cycle ? app.cycle.target : null, app.stage === 'warm' && app.phase !== 'stop' ? settings.warmCeiling : null); render();
+  };
+  document.querySelectorAll('[data-feel]').forEach((b) => (b.onclick = () => {
+    hideFeelPrompt(); applyFeltReading(scaleToPct(Number(b.dataset.feel)), 0.7, 'check');
+  }));
+  $('fp-skip').onclick = hideFeelPrompt;
+
+  // ручная коррекция: это тоже ощущение, оно идёт в формулу (только эта сессия)
+  $('adj-range').oninput = (e) => { dragV = Number(e.target.value); $('adj-val').textContent = dragV.toFixed(1); };
+  $('adj-range').addEventListener('pointerdown', () => { dragV = Number($('adj-range').value); });
+  $('adj-range').onchange = (e) => { dragV = null; applyFeltReading(scaleToPct(Number(e.target.value)), 1, 'slider'); e.target.blur(); };
+  $('rc-yes').onclick = () => answerRest('yes');
+  $('rc-no').onclick = () => answerRest('no');
+  $('rc-low').onclick = () => answerRest('low');
+  $('btn-adj-minus').onclick = () => applyFeltReading(scaleToPct(pctToScale(app.pct) - 0.5), 1, 'btn');
+  $('btn-adj-plus').onclick = () => applyFeltReading(scaleToPct(pctToScale(app.pct) + 0.5), 1, 'btn');
+  $('btn-adj-reset').onclick = () => {
+    if (!app.game || app.phase !== 'go') return;
+    app.game.resetLiveShift(); replan();
+    app.pct = modelPct(app.activeSec - app.phaseStart); render(); toast('Поправка сброшена — снова чистая модель');
+  };
+
+  $('btn-finish').onclick = () => { if (app.game) endSession(true); };
+  $('btn-failed').onclick = () => {
+    const g = app.game; if (!g) return;
+    g.pressFailed(app.activeSec);
+    if (app.cycle) finishCycle('fail');
+    app.pct = 100; flushPractice();
+    app.baseBpm = Math.max(56, app.baseBpm - 10); app.slowNext = false;
+    app.paused = true; stopMetro(); hush(); hideFeelPrompt(); syncWake();
+    $('modal-fail').classList.remove('hidden');
+  };
+  $('btn-fail-continue').onclick = () => {
+    $('modal-fail').classList.add('hidden');
+    app.paused = false; app.lastTick = performance.now(); syncWake();
+    beginStop(Math.max(25, app.game.stopSeconds() * 1.3), 'Спокойное восстановление', 'Темп снижен. Отдохни, потом «Готов».', true);
+  };
+  $('btn-fail-finish').onclick = () => { $('modal-fail').classList.add('hidden'); endSession(false); };
+
+  $('btn-stealth').onclick = toggleStealth;
+  $('btn-hide').onclick = toggleStealth;
+  $('btn-stealth-return').onclick = (e) => { e.stopPropagation(); if (app.stealth) toggleStealth(); };
+  let lastTap = 0;
+  $('screen-stealth').addEventListener('click', () => { const n = Date.now(); if (n - lastTap < 360) { lastTap = 0; if (app.stealth) toggleStealth(); } else lastTap = n; });
+  (function swipe(node) {
+    let y0 = 0, x0 = 0;
+    node.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; } }, { passive: true });
+    node.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; if (t.clientY - y0 > 50 && Math.abs(t.clientX - x0) < 70 && !app.stealth) toggleStealth(); }, { passive: true });
+  })($('g-top'));
+
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'TEXTAREA' || (tag === 'INPUT' && document.activeElement.type !== 'range')) return;
+    if (!$('modal-fail').classList.contains('hidden') || !$('modal-dry').classList.contains('hidden') || !$('modal-kegel').classList.contains('hidden')) return;
+    const k = e.key.toLowerCase();
+    if (e.key === 'Escape') { if (app.sheet) closeSheets(); else toggleStealth(); }
+    else if (k === 'b' || k === 'и') toggleStealth();
+    else if (app.screen === 'game' && !app.stealth) {
+      if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+      else if (k === 'n' || k === 'т') pressNear();
+      else if (k === 'j' || k === 'о' || (e.key === 'Enter' && app.dryTry && app.phase === 'go')) { e.preventDefault(); pressSqueeze(); }
+      else if (k === 'e' || k === 'у' || e.key === 'Enter') { e.preventDefault(); if (app.phase === 'stop') pressReady(); else pressEdge(); }
+      else if (/^[3-9]$/.test(e.key) && !$('feel-prompt').classList.contains('hidden')) { hideFeelPrompt(); applyFeltReading(scaleToPct(Number(e.key)), 0.7, 'check'); }
+    }
+  });
+
+  /* =================== 17b. ТРЕНИРОВКА МЫШЦЫ =================== */
+  const KEGEL = [];
+  for (let i = 0; i < 10; i++) KEGEL.push({ b: `Медленные ${i + 1}/10`, k: 'sq', d: 5 }, { b: `Медленные ${i + 1}/10`, k: 'rel', d: 5 });
+  for (let i = 0; i < 20; i++) KEGEL.push({ b: `Быстрые ${i + 1}/20`, k: 'sq', d: 1 }, { b: `Быстрые ${i + 1}/20`, k: 'rel', d: 1 });
+  for (let i = 0; i < 3; i++) KEGEL.push({ b: `Сила ${i + 1}/3`, k: 'sq', d: 10 }, { b: `Сила ${i + 1}/3`, k: 'rel', d: 10 });
+  const kg = { t: null, i: -1, at: 0 };
+  function kegelStop() { clearInterval(kg.t); kg.t = null; kg.i = -1; }
+  function kegelOpen() {
+    kegelStop(); unlockAudio();
+    $('kg-step').textContent = 'Подготовка'; $('kg-word').textContent = 'Готов?'; $('kg-count').textContent = '';
+    $('kg-ring').className = 'kg-ring'; $('kg-start').classList.remove('hidden');
+    $('kg-hint').textContent = 'Мышца — та, которой останавливаешь мочу. Ягодицы, живот и бёдра не напрягай. После каждого сжатия отпускай полностью.';
+    $('modal-kegel').classList.remove('hidden');
+  }
+  function kegelStep() {
+    kg.i++;
+    if (kg.i >= KEGEL.length) {
+      kegelStop(); stats.kegels++; saveStats();
+      $('kg-ring').className = 'kg-ring rel'; $('kg-word').textContent = 'Готово'; $('kg-count').textContent = '';
+      $('kg-step').textContent = `Тренировок: ${stats.kegels}`;
+      $('kg-hint').textContent = 'Каждый день. Через 4–6 недель мышца будет готова к сухому.';
+      cue('ok'); speak('Готово'); return;
+    }
+    const s = KEGEL[kg.i]; kg.at = performance.now();
+    $('kg-step').textContent = s.b;
+    $('kg-ring').className = `kg-ring ${s.k}`;
+    $('kg-word').textContent = s.k === 'sq' ? 'СОЖМИ' : 'ОТПУСТИ';
+    if (s.d > 1) { cue(s.k === 'sq' ? 'go' : 'stop'); speak(s.k === 'sq' ? 'Сожми' : 'Отпусти'); } else tick(s.k === 'sq', false);
+  }
+  function kegelTick() {
+    const s = KEGEL[kg.i]; if (!s) return;
+    const left = s.d - (performance.now() - kg.at) / 1000;
+    $('kg-count').textContent = s.d > 1 ? String(Math.max(1, Math.ceil(left))) : '';
+    if (left <= 0) kegelStep();
+  }
+  $('btn-kegel').onclick = () => { closeSheets(); kegelOpen(); };
+  $('kg-start').onclick = () => { $('kg-start').classList.add('hidden'); kg.i = -1; kegelStep(); kg.t = setInterval(kegelTick, 100); };
+  $('kg-close').onclick = () => { kegelStop(); $('modal-kegel').classList.add('hidden'); };
+
+  /* =================== 18. СТАРТ =================== */
+  buildGauge(); renderStart(); updateVisibility();
+  if (location.hash === '#test') {
+    const res = M.selfTest();
+    const box = $('test-out'); box.classList.remove('hidden');
+    const bad = res.filter((r) => !r.pass).length;
+    box.innerHTML = `<div class="card-h">Самотест модели <b class="${bad ? 'test-fail' : 'test-ok'}">${res.length - bad}/${res.length}</b></div>` +
+      res.map((r) => `<div class="${r.pass ? 'test-ok' : 'test-fail'}" style="font-size:13px">${r.pass ? '✓' : '✗'} ${r.name}</div>`).join('');
+  }
+})();
+</script>
+</body>
+</html>
