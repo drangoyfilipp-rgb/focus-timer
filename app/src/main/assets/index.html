@@ -246,7 +246,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   <section id="screen-start" class="screen">
     <header class="hero">
       <div>
-        <div class="eyebrow">Таймер фокуса · v5.5</div>
+        <div class="eyebrow">Таймер фокуса · v5.6</div>
         <h1>Сессия</h1>
       </div>
       <div class="hero-actions">
@@ -493,13 +493,13 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     <div class="card">
       <div class="row"><span class="lbl">Сверка шкалы<small>раз за подход спрошу «где ты» и сравню с моделью</small></span><button class="switch" id="sw-train"></button></div>
       <div class="row"><span class="lbl">Метроном задаёт темп<small>иначе — свой темп</small></span><button class="switch" id="sw-pace"></button></div>
-      <div class="row"><span class="lbl">Режим «Сухой»<small>попытка сухого оргазма после разогрева краями</small></span><button class="switch" id="sw-dry"></button></div>
+      <div class="row"><span class="lbl">Авто-сухой<small>только если выбрано «после N краёв»</small></span><button class="switch" id="sw-dry"></button></div>
       <div id="dry-box">
         <div class="row" style="margin-top:8px"><span class="lbl">Граница сухого<small id="dry-learn">учится по попыткам</small></span><b id="dry-label">9.5</b></div>
         <input type="range" id="range-dry" min="92" max="115" step="1" />
         <div class="row" style="margin-top:2px"><small class="note">← раньше (меньше протечек) · позже (сильнее волна) →</small><button class="link hidden" id="btn-dry-reset">вернуть выученную</button></div>
-        <div class="row" style="margin-top:8px"><span class="lbl">Попытка после<small>сколько обычных краёв сначала</small></span></div>
-        <div class="seg" id="seg-dryafter"><button data-dryafter="1">1 край</button><button data-dryafter="2">2 края</button><button data-dryafter="3">3 края</button></div>
+        <div class="row" style="margin-top:8px"><span class="lbl">Когда включать сухой<small>«Сам» — жмёшь «Сухой» в сессии: в подходе к краю сразу, в отдыхе — на следующий подход</small></span></div>
+        <div class="seg" id="seg-dryafter"><button data-dryafter="0">Сам</button><button data-dryafter="1">1 край</button><button data-dryafter="2">2 края</button><button data-dryafter="3">3 края</button></div>
         <button class="btn2" id="btn-kegel" style="width:100%;margin-top:10px">Тренировка мышцы · 3 мин</button>
         <p class="note" style="margin-top:8px">Без сильной мышцы сухой не выйдет: нужно 4–6 недель ежедневных кегелей. Не дави на промежность пальцами. Обычная разрядка — минимум раз в 2–3 дня после сухих сессий. Мутная моча после попытки = ушло в мочевой пузырь, жми раньше и не форсируй.</p>
       </div>
@@ -1099,7 +1099,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
 
   function defaultSettings() {
     return { runMode: 'infinite', difficulty: 'normal', warmth: 0, fullPaceControl: true, goalDry: false,
-      dryPct: 106, dryAfter: 2, dryAdj: 0, reminderMin: 0, edgeTargetOverride: null, warmCeiling: 88, warmSteps: 'auto',
+      dryPct: 106, dryAfter: 0, dryAdj: 0, reminderMin: 0, edgeTargetOverride: null, warmCeiling: 88, warmSteps: 'auto',
       scaleTraining: true, soundEnabled: true, voiceEnabled: true, vibrationEnabled: true };
   }
   function sanitizeSettings(r) {
@@ -1120,13 +1120,13 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       goalDry: bool(r.goalDry, d.goalDry),
       // v5.4: «Сухой» — порог у точки невозврата (9.5), а не 8.4 как раньше
       dryPct: Number.isFinite(dryPct) && !(r.scaleV !== 3 && dryPct < 100) ? clamp(Math.round(dryPct), 95, 112) : d.dryPct,
-      dryAfter: [1, 2, 3].includes(Number(r.dryAfter)) ? Number(r.dryAfter) : d.dryAfter,
+      dryAfter: r.dryV === 2 && [0, 1, 2, 3].includes(Number(r.dryAfter)) ? Number(r.dryAfter) : d.dryAfter, // v5.6: по умолчанию вручную
       dryAdj: Number.isFinite(Number(r.dryAdj)) ? clamp(Math.round(Number(r.dryAdj)), -15, 15) : 0,
       reminderMin: [0, 15, 20, 30].includes(Number(r.reminderMin)) ? Number(r.reminderMin) : 0,
       edgeTargetOverride: r.edgeTargetOverride != null && Number.isInteger(et) && et >= 1 && et <= 10 ? et : null,
       // v5.2: «лестница» 7→4→8→5→9 — старый потолок по умолчанию 85% (7.8) поднимаем до 88% (8.0)
       warmCeiling: Number.isFinite(Number(r.warmCeiling)) ? clamp(Math.round(!(r.scaleV >= 2) && Number(r.warmCeiling) === 85 ? 88 : Number(r.warmCeiling)), 65, 92) : d.warmCeiling,
-      scaleV: 3,
+      scaleV: 3, dryV: 2,
       warmSteps: ws === 'auto' || (Number.isInteger(ws) && ws >= 0 && ws <= 4) ? ws : 'auto',
       scaleTraining: bool(r.scaleTraining, d.scaleTraining),
       soundEnabled: bool(r.soundEnabled, true), voiceEnabled: bool(r.voiceEnabled, true), vibrationEnabled: bool(r.vibrationEnabled, true),
@@ -1326,7 +1326,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     if (ceiling != null) mark(ceiling, '#fbbf24', sc(ceiling), true);
     if (target != null && target !== ceiling) mark(target, '#ffffff', `цель ${sc(target)}`);
     if (app.phase === 'stop' && app.valley != null) mark(app.valley, '#60a5fa', `до ${sc(app.valley)}`);
-    if (settings.goalDry && !app.isCal && app.stage !== 'warm') mark(dryLimit(), '#e879f9', `сухой ${sc(dryLimit())}`, !app.dryTry);
+    mark(dryLimit(), '#f472b6', `сухой ${sc(dryLimit())}`, !app.dryTry); // граница сухого видна всегда
   }
 
   /* =================== 6. МЕТРОНОМ, WAKE LOCK =================== */
@@ -1444,7 +1444,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const ds = st.stage === 'edge' ? level().dozhimSec : 0;
     app.dozhimAt = ds > 0 && dur != null ? Math.max(3, dur - ds) : null;
     // попытка сухого: без отсечки по таймеру, ведёшь ты — «ЖМУ» на первом толчке
-    app.dryTry = !app.isCal && settings.goalDry && st.stage === 'edge' && g.edge >= settings.dryAfter && !app.dryCleanDone;
+    app.dryTry = !app.isCal && st.stage === 'edge' && (app.dryQueued || (settings.goalDry && settings.dryAfter > 0 && g.edge >= settings.dryAfter && !app.dryCleanDone));
+    app.dryQueued = false; app.calWait = false;
     app.dryArmed = false;
     if (app.dryTry) { app.phaseTarget = null; app.dozhimAt = null; app.cycle.stage = 'drytry'; }
 
@@ -1818,6 +1819,10 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       }
       if (app.fpAt !== null && !app.fpShown && e >= app.fpAt && app.phase === 'go') showFeelPrompt();
       if (app.dryTry && app.phase === 'go' && !app.dryArmed && app.pct >= dryLimit() - 10) armDry();
+      if (app.isCal && app.phase === 'go' && !app.calWait && modelPct(e) >= 99) {
+        app.calWait = true; cue('check'); vibrate(VIBS.check);
+        setCmd('Дальше ведёшь ты', 'Прогноз упёрся в 8.9 — это не зависание, в калибровке таймер не режет. Край — «На краю». Ушло вниз — «Близко»/ползунок.');
+      }
       if (app.phase === 'go' && app.dozhimAt !== null && e >= app.dozhimAt) { beginDozhim(); return; }
       if (app.stage === 'warm' && app.phase === 'go' && !app.preCut && app.phaseTarget !== null && app.cycle && app.cycle.target != null
         && e >= app.phaseTarget - 7 && e > 6 && app.pct < app.cycle.target - 6 && $('feel-prompt').classList.contains('hidden')) {
@@ -1861,8 +1866,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
             : app.stage === 'warm' ? `Разогрев ${Math.min(app.warmDone + 1, app.warmPeaks.length)}/${app.warmPeaks.length}`
         : `Края ${g.edge}/${edgeTarget()}`;
     $('btn-pause').textContent = app.paused ? 'Дальше' : 'Пауза';
-    $('btn-dry').classList.toggle('on', settings.goalDry);
-    $('btn-dry').textContent = settings.goalDry ? `Сухой ${sc(dryLimit())}` : 'Сухой';
+    $('btn-dry').classList.toggle('on', app.dryTry || app.dryQueued || app.phase === 'dry' || app.phase === 'dryrelax');
+    $('btn-dry').textContent = app.dryTry || app.phase === 'dry' || app.phase === 'dryrelax' ? `Сухой · идёт` : app.dryQueued ? `Сухой · следующий` : `Сухой ${sc(dryLimit())}`;
     $('dry-lim-val').textContent = sc(dryLimit());
 
     const arc = $('g-arc');
@@ -2011,7 +2016,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const sw = (id, v) => $(id).setAttribute('aria-pressed', String(v));
     sw('sw-train', settings.scaleTraining); sw('sw-pace', settings.fullPaceControl); sw('sw-dry', settings.goalDry);
     sw('sw-sound', settings.soundEnabled); sw('sw-voice', settings.voiceEnabled); sw('sw-vibro', settings.vibrationEnabled && canVibrate);
-    $('dry-box').classList.toggle('hidden', !settings.goalDry);
+    $('dry-box').classList.remove('hidden'); // граница и выбор запуска видны всегда
     const dt_ = dryLearned();
     $('range-dry').value = Math.round(dryLimit());
     $('dry-label').textContent = `${sc(dryLimit())} / 10`;
@@ -2059,7 +2064,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     app.isCal = isCal;
     const lvl = isCal ? 'easy' : settings.difficulty;
     app.game = new M.Game(profile, lvl, settings.warmth, saveProfile);
-    Object.assign(app, { activeSec: 0, lastSavedSec: 0, phaseStart: 0, paused: false, stealth: false, dryCatches: 0, dryTry: false, dryArmed: false, dryCleanDone: false,
+    Object.assign(app, { activeSec: 0, lastSavedSec: 0, phaseStart: 0, paused: false, stealth: false, dryCatches: 0, dryTry: false, dryArmed: false, dryCleanDone: false, dryQueued: false, calWait: false,
       reminderFired: false, milestone: false, slowNext: false, cycles: [], timeline: [], feelMarks: [], lastSample: -1,
       warmDone: 0, cycle: null, beat: 0 });
     app.baseBpm = LEVELS[lvl].bpm; app.bpm = app.baseBpm;
@@ -2281,10 +2286,25 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   $('btn-dry-edge').onclick = () => pressEdge();
   document.querySelectorAll('[data-dryres]').forEach((b) => { b.onclick = () => answerDry(b.dataset.dryres); });
   $('btn-pause').onclick = togglePause;
+  // v5.6: сухой — когда скажешь ты. В подходе к краю — сразу, иначе — следующий подход
+  function startDryNow() {
+    app.dryTry = true; app.dryArmed = false; app.dryQueued = false; app.dryCleanDone = false;
+    app.phase = 'go'; app.phaseTarget = null; app.dozhimAt = null; app.fpAt = null;
+    if (app.cycle) app.cycle.stage = 'drytry';
+    hideFeelPrompt();
+    setCmd('Попытка сухого', 'Иди к краю как обычно. Ближе к границе скажу «готовь мышцу».');
+    speak('Попытка сухого'); cue('check');
+    if (app.pct >= dryLimit() - 10) armDry();
+    drawMarks(null, null); render(); scheduleBeat();
+  }
   $('btn-dry').onclick = () => {
-    settings.goalDry = !settings.goalDry; app.dryCleanDone = false; saveSettings();
-    toast(settings.goalDry ? `Сухой: вкл · попытка после ${settings.dryAfter} ${plural(settings.dryAfter, 'края', 'краёв', 'краёв')}, порог ${sc(dryLimit())}` : 'Сухой: выкл', 2400);
-    drawMarks(app.cycle ? app.cycle.target : null, app.stage === 'warm' && app.phase !== 'stop' ? settings.warmCeiling : null); render();
+    if (app.screen !== 'game' || !app.game) { settings.goalDry = !settings.goalDry; saveSettings(); render(); return; }
+    if (app.dryTry || app.phase === 'dry' || app.phase === 'dryrelax' || app.phase === 'dryask') { toast('Попытка сухого уже идёт', 1600); return; }
+    if (app.isCal) { toast('В калибровке сухого нет — она про замер края', 2200); return; }
+    if ((app.phase === 'go' || app.phase === 'dozhim') && app.stage === 'edge') { startDryNow(); return; }
+    app.dryQueued = !app.dryQueued;
+    toast(app.dryQueued ? `Следующий подход — попытка сухого, граница ${sc(dryLimit())}` : 'Ок, без сухого', 2200);
+    render();
   };
   document.querySelectorAll('[data-feel]').forEach((b) => (b.onclick = () => {
     hideFeelPrompt(); applyFeltReading(scaleToPct(Number(b.dataset.feel)), 0.7, 'check');
