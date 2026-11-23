@@ -246,7 +246,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   <section id="screen-start" class="screen">
     <header class="hero">
       <div>
-        <div class="eyebrow">Таймер фокуса · v5.6</div>
+        <div class="eyebrow">Таймер фокуса · v5.8</div>
         <h1>Сессия</h1>
       </div>
       <div class="hero-actions">
@@ -496,12 +496,12 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       <div class="row"><span class="lbl">Авто-сухой<small>только если выбрано «после N краёв»</small></span><button class="switch" id="sw-dry"></button></div>
       <div id="dry-box">
         <div class="row" style="margin-top:8px"><span class="lbl">Граница сухого<small id="dry-learn">учится по попыткам</small></span><b id="dry-label">9.5</b></div>
-        <input type="range" id="range-dry" min="92" max="115" step="1" />
+        <input type="range" id="range-dry" min="92" max="112" step="1" />
         <div class="row" style="margin-top:2px"><small class="note">← раньше (меньше протечек) · позже (сильнее волна) →</small><button class="link hidden" id="btn-dry-reset">вернуть выученную</button></div>
         <div class="row" style="margin-top:8px"><span class="lbl">Когда включать сухой<small>«Сам» — жмёшь «Сухой» в сессии: в подходе к краю сразу, в отдыхе — на следующий подход</small></span></div>
         <div class="seg" id="seg-dryafter"><button data-dryafter="0">Сам</button><button data-dryafter="1">1 край</button><button data-dryafter="2">2 края</button><button data-dryafter="3">3 края</button></div>
         <button class="btn2" id="btn-kegel" style="width:100%;margin-top:10px">Тренировка мышцы · 3 мин</button>
-        <p class="note" style="margin-top:8px">Без сильной мышцы сухой не выйдет: нужно 4–6 недель ежедневных кегелей. Не дави на промежность пальцами. Обычная разрядка — минимум раз в 2–3 дня после сухих сессий. Мутная моча после попытки = ушло в мочевой пузырь, жми раньше и не форсируй.</p>
+        <p class="note" style="margin-top:8px">Без сильной мышцы сухой не выйдет: нужно 4–6 недель ежедневных кегелей. Не дави на промежность пальцами. Обычная разрядка — минимум раз в 2–3 дня после сухих сессий. Мутная моча после попытки = ушло в мочевой пузырь, жми раньше и не форсируй. Боль, кровь в сперме или повторяющийся дискомфорт в тазу — прекрати тренировки и сходи к урологу.</p>
       </div>
       <div class="card-h" style="margin-top:12px">Напоминание</div>
       <div class="chips" id="chips-rem">
@@ -559,7 +559,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
         <li><b>3–5</b> · разогрев: дыхание глубокое, таз мягкий.</li>
         <li><b>5–7</b> · плато: тепло нарастает, полный контроль.</li>
         <li><b>7–8.2</b> · подход (≈75–90%): живот мягкий, темп ровный.</li>
-        <li><b>8.2–8.8</b> · «Близко» (≈90–98%): ещё можешь остановиться без усилия.</li>
+        <li><b>8.0–8.8</b> · «Близко» (≈88–98%): ещё можешь остановиться без усилия.</li>
         <li><b>9</b> · край (100%): ещё секунда — и не удержишь. Жми «На краю».</li>
       </ol>
       <p class="note">«Сверка» тренирует именно это: ты называешь цифру, модель — свою, и со временем расхождение должно падать к ±5%.</p>
@@ -611,6 +611,9 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
    Кривая накала внутри подхода:  pct(e) = s + (100 - s) * (e / T)^k
    T — прогноз времени до края (100%), s — накал на старте подхода,
    k — форма кривой (учится по нажатиям «Близко» → «На краю»).
+   v5.7: T в модели — «полное» время 0→100%; время подхода со старта s
+   T_rem = T_full · (1 − (s/100)^(1/k)); сверки — 1D-фильтр Калмана;
+   граница сухого — байесовская сетка; хвост кривой при e > T линейный ≤ 115%.
 ===================================================================== */
 (function (root) {
   'use strict';
@@ -621,9 +624,11 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   const DEFAULT_WARM = [0, 90, 240, 480];
   const MAX_WARM_G = 2400;
   const MAX_WARM_X = Math.log(1 + MAX_WARM_G / 60);
-  const NEAR_PCT = 90;          // «Близко» = ~90% пути к краю
+  const NEAR_PCT = 87.5;        // v5.8: «Близко» = ровно 8.0 из 10 (как на кнопке)
   const DEFAULT_K = 1.6;        // накал растёт ускоряясь
-  const PRIOR = { mu: Math.log(180), sigma: 0.45, gamma: 0.35, n0: 1.5, ng: 2.5 };
+  const PRIOR = { mu: Math.log(180), sigma: 0.5, gamma: 0.25, n0: 1.5, ng: 2.5 };
+  const K_MIN = 1, K_MAX = 2.6;
+  const DRY_MAX = 112.5; // 10.0/10 — выше шкала не рисует
 
   // edgePeak — куда ведём подход к краю; safeQ — допустимая вероятность «перелёта» за 100%
   const LEVELS = {
@@ -632,7 +637,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     hard:   { label: 'Сложная',    edges: 8, edgePeak: 98, safeQ: 0.50, dozhimSec: 4, bpm: 112 },
   };
   const WARM_GUARD_PCT = 98;    // разогрев не должен доходить до 98%
-  const WARM_GUARD_Q = 0.20;    // ...с вероятностью ≥ 80% (дальше страхуют сверки и «Близко»)
+  const WARM_GUARD_Q = 0.10;    // v5.7: ...с вероятностью ≥ 90% (дальше страхуют сверки и «Близко»)
 
   /* ---------- шкала ---------- */
   const pctToScale = (p) => clamp(1 + 0.08 * p, 1, 10);       // 100% = 9.0 / 10
@@ -648,38 +653,57 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   }
   const cdf = (x) => 0.5 * (1 + erf(x / Math.SQRT2));
   function invCdf(p) {
-    let lo = -6, hi = 6;
+    p = clamp(p, 1e-9, 1 - 1e-9);
+    let lo = -6.5, hi = 6.5;
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (cdf(m) < p) lo = m; else hi = m; }
     return (lo + hi) / 2;
   }
-  function mills(a) {
-    if (a > 3.5) return a + 1 / (a + 2 / (a + 3 / a));
-    return pdf(a) / Math.max(1e-12, 1 - cdf(a));
+  // Отношение Миллса λ(u) = φ(u)/(1−Φ(u)) и Var(Z | Z ≥ u) = 1 + uλ − λ².
+  // При u > 3.5 — цепная дробь Лапласа: λ = u + δ, δ = 1/(u + r), Var = δ(r − δ) (без вычитания больших чисел)
+  function millsStats(u) {
+    if (!Number.isFinite(u)) return { lam: 0, vf: 1 };
+    if (u > 3.5) {
+      let r = 0;
+      for (let j = 10; j >= 2; j--) r = j / (u + r);
+      const d = 1 / (u + r);
+      return { lam: u + d, vf: Math.max(1e-6, d * (r - d)) };
+    }
+    if (u < -8) return { lam: 0, vf: 1 };
+    const lam = pdf(u) / Math.max(1e-15, 1 - cdf(u));
+    return { lam, vf: clamp(1 + u * lam - lam * lam, 1e-6, 1) };
   }
+  const mills = (a) => millsStats(a).lam;
   function impute(c, mean, sigma, kind) {
     if (kind === 'exact') return { y: c, v: 0 };
+    sigma = Math.max(1e-4, sigma);
     const a = (c - mean) / sigma;
-    if (kind === 'right') {
-      const lam = mills(a);
-      return { y: mean + sigma * lam, v: sigma * sigma * Math.max(0, 1 + a * lam - lam * lam) };
-    }
-    const lam = mills(-a);
-    return { y: mean - sigma * lam, v: sigma * sigma * Math.max(0, 1 - a * lam - lam * lam) };
+    if (kind === 'right') { const m = millsStats(a); return { y: mean + sigma * m.lam, v: sigma * sigma * m.vf }; }
+    const m = millsStats(-a);
+    return { y: mean - sigma * m.lam, v: sigma * sigma * m.vf };
   }
 
   /* ---------- кривая накала ---------- */
+  // e ≤ T: s + (100−s)(e/T)^k;  e > T: линейное продолжение, не выше 115% (без взрыва u^k)
   function pctAt(e, T, s, k) {
     if (!(e > 0) || !(T > 0)) return s;
-    return s + (100 - s) * Math.pow(clamp(e / T, 0, 1.4), k);
+    const u = clamp(e / T, 0, 2);
+    if (u <= 1) return s + (100 - s) * Math.pow(u, k);
+    return Math.min(115, 100 + Math.max(2, 100 - s) * (u - 1));
   }
   function fracFor(p, s, k) {
     if (p <= s) return 0;
-    return Math.pow(clamp((p - s) / (100 - s), 0, 1), 1 / k);
+    return Math.pow(clamp((p - s) / Math.max(2, 100 - s), 0, 1), 1 / k);
+  }
+  // Доля «полного» пути 0→100%, оставшаяся со старта s: T_rem = T_full · remFactor(s)
+  function remFactor(s, k) {
+    const ss = clamp(Number.isFinite(s) ? s : 0, 0, 95);
+    if (ss <= 0) return 1;
+    return Math.max(0.05, 1 - Math.pow(ss / 100, 1 / clamp(k, K_MIN, K_MAX)));
   }
   // Какое T следует из «чувствую p% на e-й секунде»
   function impliedT(e, p, s, k) {
-    const pp = clamp(p, s + 2, 110);
-    const f = Math.pow((pp - s) / (100 - s), 1 / k);
+    const pp = clamp(p, s + 2, 100);
+    const f = Math.pow((pp - s) / Math.max(2, 100 - s), 1 / k);
     return e / Math.max(0.05, f);
   }
   // Длительность подхода: дойти до target по медиане, но не перейти guard с вероятностью > q
@@ -692,11 +716,11 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   }
   // Форма кривой из пары «Близко» → «На краю»
   function kFromNear(nearElapsed, edgeElapsed, s) {
-    if (!(nearElapsed > 2) || !(edgeElapsed > nearElapsed) || s >= 80) return null;
+    if (!(nearElapsed > 2) || !(edgeElapsed >= 15) || !(edgeElapsed > nearElapsed) || s > 75) return null;
     const fn = nearElapsed / edgeElapsed;
-    if (fn < 0.3 || fn > 0.99) return null;
+    if (fn < 0.3 || fn > 0.97) return null;
     const k = Math.log((NEAR_PCT - s) / (100 - s)) / Math.log(fn);
-    return Number.isFinite(k) ? clamp(k, 1, 3) : null;
+    return Number.isFinite(k) ? clamp(k, K_MIN, K_MAX) : null;
   }
   // Остывание в паузе: экспонента, не зависит от того, сколько отдыхаешь
   function coolPct(from, floor, elapsed, recoverSec) {
@@ -718,20 +742,43 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     return tau * Math.log((from - floor) / (t - floor));
   }
   // Учим скорость остывания: за elapsed сек остыл с from до target → новое recover
-  function learnCool(p, from, target, elapsed, w = 0.35) {
-    if (!(elapsed > 2) || !(from > target + 2)) return;
-    const t = Math.max(21.5, target);
-    if (from <= t) return;
-    const tau = elapsed / Math.log((from - 20) / (t - 20));
-    p.recover = clamp(p.recover * (1 - w) + clamp(tau * 2.5, 5, 600) * w, 5, 600);
+  // v5.7: обновление в лог-шкале с ограничением шага — одно отвлечение в паузе не раскачивает recover
+  function learnCool(p, from, target, elapsed, w = 0.35, floor = 20) {
+    if (!(elapsed > 2) || !(from > target + 4) || !(target > floor + 1.5)) return;
+    const ratio = (from - floor) / (target - floor);
+    if (!(ratio > 1.05)) return;
+    const tauOld = Math.max(6, p.recover / 2.5);
+    const tauNew = elapsed / Math.log(ratio);
+    if (!Number.isFinite(tauNew) || tauNew <= 0) return;
+    const step = w * clamp(Math.log(tauNew / tauOld), -0.7, 0.7);
+    p.recover = clamp(2.5 * tauOld * Math.exp(step), 5, 600);
   }
-  // Порог «сухого»: где ты жмёшь. clean — в точку, leak — поздно (−3%), none — рано (+2%)
+  // Порог «сухого» (v5.7): байесовская сетка B ∈ [92, 115] шаг 0.5.
+  // none (рано) ⇒ B > p, leak (поздно) ⇒ B < p, clean ⇒ B ≈ p ± 2. Шум 2.5%, старые попытки весят 0.85^возраст.
+  // Граница = 40-й перцентиль апостериорного (лёгкий запас от протечки). Приор — fallback (9.5/10), σ 4%.
   function dryThreshold(log, fallback = 106) {
-    const pts = (log || []).slice(-8).map((x) => (x.r === 'clean' ? x.p : x.r === 'leak' ? x.p - 3 : x.p + 2));
+    const pts = (log || []).filter((x) => x && Number.isFinite(Number(x.p)) && ['clean', 'leak', 'none'].includes(x.r)).slice(-20);
     if (!pts.length) return { pct: fallback, n: 0 };
-    const w = pts.map((_, i) => 1 + i * 0.25); // свежие весят больше
-    const pct = pts.reduce((s, v, i) => s + v * w[i], 0) / w.reduce((s, v) => s + v, 0);
-    return { pct: clamp((pct * pts.length + fallback * 1.5) / (pts.length + 1.5), 95, 112), n: pts.length };
+    const grid = [], lp = [];
+    for (let b = 92; b <= 115 + 1e-9; b += 0.5) { grid.push(b); const z = (b - fallback) / 4; lp.push(-0.5 * z * z); }
+    const n = pts.length;
+    pts.forEach((x, j) => {
+      const p = Number(x.p), w = Math.pow(0.85, n - 1 - j);
+      for (let i = 0; i < grid.length; i++) {
+        const B = grid[i];
+        const like = x.r === 'none' ? cdf((B - p) / 2.5) : x.r === 'leak' ? cdf((p - B) / 2.5)
+          : cdf((p + 2 - B) / 2.5) - cdf((p - 2 - B) / 2.5);
+        lp[i] += w * Math.log(Math.max(1e-9, like));
+      }
+    });
+    const mx = Math.max(...lp);
+    const pr = lp.map((v) => Math.exp(v - mx)); const sum = pr.reduce((a, b) => a + b, 0);
+    let cum = 0, pct = grid[grid.length - 1];
+    for (let i = 0; i < grid.length; i++) {
+      const prev = cum; cum += pr[i] / sum;
+      if (cum >= 0.4) { pct = grid[i] - 0.25 + 0.5 * clamp((0.4 - prev) / (pr[i] / sum), 0, 1); break; } // масса узла — [B−0.25, B+0.25]
+    }
+    return { pct: clamp(round1(pct), 92, DRY_MAX), n };
   }
   // Ступени разогрева: равномерно к потолку, шаг 12% (≈ 1 балл)
   function warmPeaks(nSteps, ceiling) {
@@ -754,7 +801,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
         Number(o.t) > 0 && Number.isFinite(Number(o.goBefore)) && Number.isFinite(Number(o.s)) &&
         (o.kind === 'exact' || o.kind === 'right' || o.kind === 'left'))
       .map((o) => ({ t: Number(o.t), goBefore: Math.max(0, Number(o.goBefore)), s: Math.max(1, Math.floor(Number(o.s))),
-        kind: o.kind, probe: Boolean(o.probe), estimated: Boolean(o.estimated) })) : [];
+        kind: o.kind, probe: Boolean(o.probe), estimated: Boolean(o.estimated),
+        ...(Number.isFinite(Number(o.sp)) ? { sp: clamp(Number(o.sp), 0, 95) } : {}) })) : [];
     const warmOffset = Array.isArray(raw.warmOffset) && raw.warmOffset.length === 4 &&
       raw.warmOffset.every((n) => Number.isFinite(Number(n)) && Number(n) >= 0) ? raw.warmOffset.map(Number) : [...DEFAULT_WARM];
     const feelLog = Array.isArray(raw.feelLog) ? raw.feelLog
@@ -766,7 +814,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       coolConf: clamp(Math.floor(num(raw.coolConf, 0)), 0, 20),
       dryLog: Array.isArray(raw.dryLog) ? raw.dryLog.filter((x) => x && Number.isFinite(Number(x.p)) && ['clean', 'leak', 'none'].includes(x.r))
         .map((x) => ({ p: clamp(Number(x.p), 80, 115), r: x.r })).slice(-30) : [],
-      curveK: clamp(num(raw.curveK, DEFAULT_K), 1, 3),
+      curveK: clamp(num(raw.curveK, DEFAULT_K), K_MIN, K_MAX),
       fails: Math.max(0, Math.floor(num(raw.fails, 0))),
       sessions: Math.max(0, Math.floor(num(raw.sessions, 0))),
       cleanStreak: Math.max(0, Math.floor(num(raw.cleanStreak, 0))),
@@ -783,16 +831,19 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   }
   const coldAnchors = (p) => p.obs.filter((o) => !o.estimated && !o.probe && o.kind === 'exact').length;
 
+  // ln T_full наблюдения: старые записи без sp (до v5.7) — как раньше, без нормализации
+  const obsLogT = (o, k) => Math.log(clamp(o.t / (Number.isFinite(o.sp) ? remFactor(o.sp, k) : 1), 3, 7200));
   function fitModel(p, excludeSession) {
+    const kC = clamp(p.curveK || DEFAULT_K, K_MIN, K_MAX);
     const valid = p.obs.filter((o) => (excludeSession === undefined || o.s !== excludeSession) && !o.probe && o.t > 0);
     if (!valid.length) return { mu: PRIOR.mu, sigma: PRIOR.sigma, gamma: PRIOR.gamma, n: 0 };
     const coldCount = valid.filter((o) => !o.estimated).length;
-    const onlyCold = coldCount >= 6;
+    const estW = 0.25 * Math.exp(-coldCount / 5); // v5.7: оценочные вытесняются плавно, без скачка на 6-м
     let maxMu = 0, maxAny = 0;
     for (const o of valid) {
       if (o.s > maxAny) maxAny = o.s;
-      if ((!onlyCold || !o.estimated) && o.s > maxMu) maxMu = o.s;
     }
+    maxMu = maxAny; // v5.8: затухание по давности считается от последней сессии любого типа
     const decay = 0.96;
     let mu = PRIOR.mu, sigma = PRIOR.sigma, gamma = PRIOR.gamma;
     for (let iter = 0; iter < 12; iter++) {
@@ -800,8 +851,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       const bySession = new Map();
       for (const o of valid) {
         const x = Math.log(1 + o.goBefore / 60);
-        const { y, v } = impute(Math.log(clamp(o.t, 3, 3600)), mu - gamma * x, sigma, o.kind);
-        const wMu = onlyCold && o.estimated ? 0 : Math.pow(decay, Math.max(0, maxMu - o.s)) * (o.estimated ? 0.25 : 1);
+        const { y, v } = impute(obsLogT(o, kC), mu - gamma * x, sigma, o.kind);
+        const wMu = Math.pow(decay, Math.max(0, maxMu - o.s)) * (o.estimated ? estW : 1);
         const wG = Math.pow(decay, Math.max(0, maxAny - o.s)) * (o.estimated ? 0.3 : 1);
         if (wMu > 0) wMuSum += wMu;
         if (!bySession.has(o.s)) bySession.set(o.s, []);
@@ -816,11 +867,11 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
         const mx = swx / sw, my = swy / sw;
         for (const d of pts) { numG += d.wG * (d.x - mx) * -(d.y - my); denG += d.wG * (d.x - mx) ** 2; }
       }
-      gamma = clamp(numG / denG, 0.05, 1.2);
+      gamma = clamp(numG / denG, 0.05, 1.0);
       let numMu = PRIOR.n0 * PRIOR.mu;
       for (const pts of bySession.values()) for (const d of pts) if (d.wMu > 0) numMu += d.wMu * (d.y + gamma * d.x);
       mu = numMu / (PRIOR.n0 + wMuSum);
-      let sse = PRIOR.n0 * PRIOR.sigma ** 2 + PRIOR.n0 * (mu - PRIOR.mu) ** 2 + PRIOR.ng * (gamma - PRIOR.gamma) ** 2;
+      let sse = PRIOR.n0 * PRIOR.sigma ** 2; // v5.7: без лишних слагаемых, согласовано со знаменателем
       for (const pts of bySession.values()) for (const d of pts) {
         if (d.wMu <= 0) continue;
         const r = d.y - (mu - gamma * d.x);
@@ -843,6 +894,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const xNew = clamp(xOld + lr * clamp(xEst - xOld, -0.6, 0.6), 0, MAX_WARM_X);
     p.warmOffset[warmth] = 60 * (Math.exp(xNew) - 1);
     p.warmOffset[0] = 0;
+    for (let i = warmth - 1; i >= 1; i--) p.warmOffset[i] = Math.min(p.warmOffset[i], Math.max(i * 15, p.warmOffset[i + 1] - 30));
     for (let i = 1; i < 4; i++) p.warmOffset[i] = Math.max(p.warmOffset[i], p.warmOffset[i - 1] + 30);
   }
 
@@ -861,7 +913,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       this.p = p; this.level = level; this.onSave = onSave;
       this.edge = 0; this.inGo = false; this.goStart = 0; this.sessionFails = 0;
       this.sessionResiduals = []; this.liveShift = 0; this.feltInCycle = 0; this.feltTotal = 0;
-      this.nearElapsed = null; this.cycleStartPct = 0;
+      this.nearElapsed = null; this.cycleStartPct = 0; this.rf = 1; this.kP = null; this.lastFeltAt = -1e9;
+      this.maePct = 8; // средняя ошибка твоего чувства шкалы, % (app подставляет из feelStats)
       const last = p.obs.length ? p.obs[p.obs.length - 1].s : 0;
       this.sessionId = Math.max(p.sessions + 1, last + 1);
       this.warmth = warmth;
@@ -878,39 +931,68 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       const delta = clamp(raw, -1.5 * sigma, 1.5 * sigma);
       const muEdge = mu - gamma * Math.log(1 + Math.max(0, this.goTotal) / 60) + delta;
       const sigmaObs = Math.max(0.15, sigma * Math.sqrt(0.65 + 0.35 / (1 + m)));
-      const sigmaPred = Math.max(0.12, (sigmaObs * this.sigmaBoost) / Math.sqrt(1 + 0.5 * this.feltTotal));
-      return { muEdge, sigmaObs, sigmaPred };
+      // v5.7: прошлые сверки сужают разброс мягко (тапы не независимы); внутри подхода — фильтр Калмана (kP)
+      const sigmaBase = Math.max(0.12, (sigmaObs * this.sigmaBoost) / Math.sqrt(1 + 0.15 * Math.min(20, this.feltTotal)));
+      const sigmaPred = this.kP != null ? Math.max(0.12, Math.sqrt(this.kP)) : sigmaBase;
+      return { muEdge, sigmaObs, sigmaPred, sigmaBase };
     }
-    tMed() { return Math.exp(this.dist().muEdge + this.liveShift); }
-    tQuant(q) { const d = this.dist(); return Math.exp(d.muEdge + this.liveShift + invCdf(q) * d.sigmaPred); }
+    // muEdge — «полное» время 0→100%; подход со старта s короче в rf раз
+    tMed() { return Math.exp(this.dist().muEdge + Math.log(this.rf) + this.liveShift); }
+    tQuant(q) { const d = this.dist(); return Math.exp(d.muEdge + Math.log(this.rf) + this.liveShift + invCdf(q) * d.sigmaPred); }
 
+    setStart(startPct) { this.cycleStartPct = startPct; this.rf = remFactor(startPct, this.p.curveK); }
     startGo(nowSec, startPct) {
       this.goStart = nowSec; this.inGo = true; this.liveShift = 0; this.feltInCycle = 0;
-      this.nearElapsed = null; this.cycleStartPct = startPct;
+      this.nearElapsed = null; this.kP = null; this.lastFeltAt = -1e9;
+      this.setStart(startPct);
     }
     // Ощущение игрока во время подхода → сдвиг прогноза T (только текущая сессия)
     applyFelt(elapsed, feltPct, weight, countInfo = true) {
       if (!this.inGo || !(elapsed > 1.5)) return false;
       const k = this.p.curveK;
       const T = impliedT(elapsed, feltPct, this.cycleStartPct, k);
-      const shift = Math.log(T) - this.dist().muEdge;
-      this.liveShift = clamp(this.liveShift * (1 - weight) + shift * weight, -1.3, 1.3);
+      const d = this.dist();
+      const shift = Math.log(T) - d.muEdge - Math.log(this.rf);
+      if (!countInfo) {
+        // ручная поправка (± / ползунок): шкала встаёт туда, куда сказал ты; неопределённость не сужается
+        this.liveShift = clamp(this.liveShift * (1 - weight) + shift * weight, -1.3, 1.3);
+        this.feltInCycle++;
+        return true;
+      }
+      // v5.7: 1D-фильтр Калмана. Шум измерения: ошибка чувства шкалы (MAE) · чувствительность ln T к p.
+      // Ранняя сверка (p ≈ s) шумная → малый вес; поздняя → большой; серия быстрых тапов не схлопывает P.
+      const P = this.kP != null ? this.kP : d.sigmaBase * d.sigmaBase;
+      const sigP = clamp(1.25 * (Number.isFinite(this.maePct) ? this.maePct : 8), 4, 12);
+      const dLn = 1 / (k * Math.max(5, Math.min(feltPct, 100) - this.cycleStartPct));
+      const dt = Math.max(0.5, elapsed - this.lastFeltAt);
+      const rapid = dt < 12 ? 0.0064 * (12 / dt - 1) : 0;
+      const R = ((sigP * dLn) ** 2 + 0.0144 + rapid) / clamp(weight, 0.2, 1);
+      const K = P / (P + R);
+      this.liveShift = clamp(this.liveShift + K * (shift - this.liveShift), -1.3, 1.3);
+      this.kP = Math.max(0.0144, (1 - K) * P);
+      this.lastFeltAt = elapsed;
+      this.lastGain = K;
       this.feltInCycle++;
-      if (countInfo) this.feltTotal++; // сужает неопределённость только «настоящая» сверка
+      this.feltTotal++;
       return true;
     }
     // Ощущение НИЖЕ стартового уровня: значит, остыл сильнее, чем думала модель —
     // двигаем старт подхода, а не растягиваем T до бесконечности
     rebaseStart(elapsed, feltPct) {
       if (!this.inGo) return false;
-      const u = Math.pow(clamp(elapsed / this.tMed(), 0, 1), this.p.curveK);
+      const u = Math.pow(clamp(elapsed / this.tMed(), 0, 1), this.p.curveK); // rf не меняем: T подхода тот же
       if (u >= 0.9) return false;
-      const s = (feltPct - 100 * u) / (1 - u);
-      if (!(s >= 0) || s >= this.cycleStartPct) return false;
-      this.cycleStartPct = s;
-      return true;
+      let s = (feltPct - 100 * u) / (1 - u);
+      if (!Number.isFinite(s) || s >= this.cycleStartPct) return false;
+      const clampedToZero = s < 0;
+      if (clampedToZero) s = 0; // v5.8: сильно холоднее модели — старт = 0, остальное уточнит applyFelt
+      const oldRf = this.rf;
+      this.setStart(s);
+      // T подхода в момент ребейза не скачет, а record() и следующие сверки считают с новым стартом
+      this.liveShift = clamp(this.liveShift + Math.log(oldRf / this.rf), -1.3, 1.3);
+      return !clampedToZero;
     }
-    resetLiveShift() { this.liveShift = 0; }
+    resetLiveShift() { this.liveShift = 0; this.kP = null; this.feltInCycle = 0; }
     markNear(nowSec) {
       if (!this.inGo || this.nearElapsed !== null) return false;
       this.nearElapsed = Math.max(0, nowSec - this.goStart);
@@ -925,13 +1007,16 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       const isProbe = this.probe;
       const estimated = this.warmth > 0;
       const { mu, gamma } = this.baseFit;
+      const sp = round1(clamp(this.cycleStartPct, 0, 95));
+      const rf = remFactor(sp, this.p.curveK);
+      const lnFull = Math.log(clamp(t / rf, 3, 7200)); // v5.7: время «с нуля», не зависит от старта подхода
 
       if (isProbe && kind === 'exact' && gamma >= 0.05) {
-        const xC = clamp((mu - Math.log(t)) / gamma, 0, MAX_WARM_X);
-        const leftover = Math.log(t) - (mu - gamma * xC);
+        const xC = clamp((mu - lnFull) / gamma, 0, MAX_WARM_X);
+        const leftover = lnFull - (mu - gamma * xC);
         if (Math.abs(leftover) > 1e-6) this.sessionResiduals.push(leftover);
-        learnWarmOffset(this.p, this.warmth, t, kind, this.baseFit);
-        this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: true, estimated: true });
+        learnWarmOffset(this.p, this.warmth, Math.exp(lnFull), kind, this.baseFit);
+        this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: true, estimated: true, sp });
         pruneObs(this.p.obs);
         this.goTotal = 60 * (Math.exp(xC) - 1) + t;
         this.rawGoTotal += t;
@@ -946,10 +1031,10 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
         // отсечка без края, но игрок сообщал ощущения — они точнее импутации
         resid = muEdge + this.liveShift - predBase;
       } else {
-        resid = impute(Math.log(t), muEdge, sigmaObs, kind).y - predBase;
+        resid = impute(lnFull, muEdge, sigmaObs, kind).y - predBase;
       }
       this.sessionResiduals.push(resid);
-      this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: isProbe, estimated });
+      this.p.obs.push({ t, goBefore: goBeforeObs, s: this.sessionId, kind, probe: isProbe, estimated, sp });
       pruneObs(this.p.obs);
       this.goTotal += t; this.rawGoTotal += t;
       if (isProbe) {
@@ -962,7 +1047,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       if (!this.inGo) return;
       const elapsed = nowSec - this.goStart;
       const k = kFromNear(this.nearElapsed, elapsed, this.cycleStartPct);
-      if (k !== null) this.p.curveK = round1(clamp(0.75 * this.p.curveK + 0.25 * k, 1, 3));
+      if (k !== null) this.p.curveK = round1(clamp(Math.exp(0.75 * Math.log(this.p.curveK) + 0.25 * Math.log(k)), K_MIN, K_MAX));
       this.record(elapsed, 'exact');
       return elapsed;
     }
@@ -1005,11 +1090,13 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const lvl = LEVELS[opts.level];
     let goTotal = p.warmOffset[opts.warmth];
     let s = [5, 30, 55, 85][opts.warmth];
-    let total = 0;
+    let total = 0, m = 0, boost = 1 + 0.25 * opts.warmth;
     const steps = [];
     const run = (target, guard, q, isEdge) => {
-      const T = Math.exp(fit.mu - fit.gamma * Math.log(1 + goTotal / 60));
-      const Tq = T * Math.exp(invCdf(q) * fit.sigma);
+      const T = Math.exp(fit.mu - fit.gamma * Math.log(1 + goTotal / 60)) * remFactor(s, k);
+      const sig = Math.max(0.12, fit.sigma * Math.sqrt(0.65 + 0.35 / (1 + m)) * boost); // v5.8: как в Game.dist()
+      const Tq = T * Math.exp(invCdf(q) * sig);
+      boost = 1; m++;
       const dur = planDuration({ targetPct: target, guardPct: guard, s, tMed: T, tSafe: Tq, k });
       const peak = Math.min(100, pctAt(dur, T, s, k));
       steps.push({ isEdge, target, peak: Math.round(peak), dur });
@@ -1026,7 +1113,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   }
 
   const api = { clamp, round1, LEVELS, PRIOR, NEAR_PCT, DEFAULT_K, WARM_GUARD_PCT, WARM_GUARD_Q,
-    pctToScale, scaleToPct, cdf, invCdf, impute, pctAt, fracFor, impliedT, planDuration, kFromNear,
+    pctToScale, scaleToPct, cdf, invCdf, impute, millsStats, remFactor, DRY_MAX, pctAt, fracFor, impliedT, planDuration, kFromNear,
     coolPct, coolTimeTo, valleyPct, learnCool, dryThreshold, warmPeaks, newProfile, sanitizeProfile, pruneObs, fitModel, learnWarmOffset,
     coldAnchors, feelStats, Game, previewPlan };
 
@@ -1044,7 +1131,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const dWarm = planDuration({ targetPct: 85, guardPct: 98, s: 5, tMed: 180, tSafe: 180 * Math.exp(invCdf(WARM_GUARD_Q) * 0.3), k: 1.6 });
     ok('разогрев: медиана < 98%', pctAt(dWarm, 180, 5, 1.6) < 98);
     ok('разогрев: пессимистичный T тоже < 98%', pctAt(dWarm, 180 * Math.exp(invCdf(WARM_GUARD_Q) * 0.3), 5, 1.6) <= 98.01);
-    ok('kFromNear: k=1.6 восстанавливается', near(kFromNear(100 * Math.pow(0.9, 1 / 1.6), 100, 0), 1.6, 0.01));
+    ok('kFromNear: k=1.6 восстанавливается', near(kFromNear(100 * Math.pow(NEAR_PCT / 100, 1 / 1.6), 100, 0), 1.6, 0.01));
+    ok('kFromNear: «Близко» на 8.0 при старте 50% → k≈1.6', near(kFromNear(100 * Math.pow((scaleToPct(8) - 50) / 50, 1 / 1.6), 100, 50), 1.6, 0.02));
     ok('kFromNear: слишком рано → null', kFromNear(10, 100, 0) === null);
     ok('остывание не ниже пола', coolPct(90, 20, 9999, 40) >= 20 && coolPct(90, 20, 9999, 40) < 20.01);
     ok('лестница: 7→4, 8→5', Math.abs(pctToScale(valleyPct(75, false)) - 4) < 1e-9 && Math.abs(pctToScale(valleyPct(87.5, false)) - 5) < 1e-9);
@@ -1066,15 +1154,60 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const T0 = g.tMed();
     g.applyFelt(30, 60, 1);
     ok('ощущение выше → T короче', g.tMed() < T0);
-    ok('ощущение точно воспроизводится (w=1)', near(pctAt(30, g.tMed(), 5, g.p.curveK), 60, 0.5));
+    { const p30 = pctAt(30, g.tMed(), 5, g.p.curveK);
+      ok('сверка (Калман) тянет шкалу к ощущению', p30 > pctAt(30, T0, 5, g.p.curveK) && p30 <= 60.5); }
+    g.resetLiveShift(); g.kP = null;
+    g.applyFelt(30, 60, 1, false);
+    ok('ручная поправка ± ставит шкалу точно', near(pctAt(30, g.tMed(), 5, g.p.curveK), 60, 0.5));
     g.resetLiveShift();
     ok('сброс поправки', near(g.tMed(), T0, 1e-9));
     g.startGo(0, 40);
-    ok('ощущение ниже старта двигает старт, а не T', g.rebaseStart(10, 30) && g.cycleStartPct < 30 && near(g.tMed(), T0, 1e-9));
+    const T40 = g.tMed();
+    ok('старт 40% → подход короче, чем с 5%', T40 < T0);
+    ok('ощущение ниже старта двигает старт, а не T', g.rebaseStart(10, 30) && g.cycleStartPct < 30 && near(g.tMed(), T40, 1e-9));
     ok('после сдвига старта шкала = ощущению', near(pctAt(10, g.tMed(), g.cycleStartPct, g.p.curveK), 30, 1e-6));
     const g2 = new Game(sanitizeProfile(p), 'normal', 0); g2.startGo(0, 5);
     const sp0 = g2.dist().sigmaPred; g2.applyFelt(20, 40, 1, false);
     ok('кнопки ± не сужают неопределённость', near(g2.dist().sigmaPred, sp0, 1e-12));
+    // v5.7
+    for (const a of [-20, -5, 0, 3.4, 3.6, 8, 25, 100]) {
+      const r = impute(Math.log(180) + a * 0.4, Math.log(180), 0.4, 'right'), l = impute(Math.log(180) - a * 0.4, Math.log(180), 0.4, 'left');
+      if (!(Number.isFinite(r.y) && r.v >= 0 && Number.isFinite(l.y) && l.v >= 0)) { ok(`Миллс устойчив a=${a}`, false); }
+    }
+    ok('Миллс: без NaN на хвостах', true);
+    ok('Миллс: стык 3.5 гладкий', Math.abs(millsStats(3.4999).lam - millsStats(3.5001).lam) < 1e-3 && Math.abs(millsStats(3.4999).vf - millsStats(3.5001).vf) < 5e-3);
+    ok('хвост кривой ≤ 115% при e/T = 2, k = 2.6', pctAt(200, 100, 0, 2.6) <= 115);
+    ok('кривая непрерывна в e = T', near(pctAt(100.001, 100, 30, 1.6), 100, 0.01));
+    ok('fracFor(p ≤ s) = 0, s≈100 без NaN', fracFor(30, 50, 1.6) === 0 && Number.isFinite(fracFor(100, 99.5, 1.6)));
+    ok('remFactor: s=0 → 1, s↑ → меньше', remFactor(0, 1.6) === 1 && remFactor(50, 1.6) < remFactor(20, 1.6));
+    { const gk = new Game(sanitizeProfile(p), 'normal', 0); gk.startGo(0, 30);
+      gk.applyFelt(15, 36, 1); const kE = gk.lastGain;
+      const gl = new Game(sanitizeProfile(p), 'normal', 0); gl.startGo(0, 30);
+      gl.applyFelt(70, 80, 1); const kL = gl.lastGain;
+      ok('Калман: поздняя сверка весит больше ранней', kE < kL);
+      gl.applyFelt(70.8, 82, 1);
+      ok('Калман: двойной тап демпфируется', gl.lastGain < kL * 0.6); }
+    ok('сухой: 2 протечки на 100% → граница < 100', dryThreshold([{ p: 100, r: 'leak' }, { p: 100, r: 'leak' }]).pct < 100);
+    ok('сухой: 2 «ничего» на 106% → граница > 106', dryThreshold([{ p: 106, r: 'none' }, { p: 106, r: 'none' }]).pct > 106);
+    { const pq = newProfile();
+      for (let s2 = 1; s2 <= 5; s2++) pq.obs.push({ t: 120, goBefore: 0, s: s2, kind: 'exact', estimated: false });
+      for (let s2 = 6; s2 <= 12; s2++) pq.obs.push({ t: 300, goBefore: 0, s: s2, kind: 'exact', estimated: true });
+      const a = fitModel(pq); pq.obs.push({ t: 120, goBefore: 0, s: 13, kind: 'exact', estimated: false });
+      const b = fitModel(pq);
+      ok('нет скачка μ на 6-м холодном (тёплые 300 с, холодные 120 с)', Math.abs(b.mu - a.mu) < 0.12 && a.mu < Math.log(180)); }
+    { const gr = new Game(sanitizeProfile(p), 'normal', 0); gr.startGo(0, 40); const T1 = gr.tMed();
+      gr.rebaseStart(10, 30); ok('ребейз: rf синхронизирован, T не скачет', near(gr.tMed(), T1, 1e-6) && near(gr.rf, remFactor(gr.cycleStartPct, gr.p.curveK), 1e-9));
+      const g0 = new Game(sanitizeProfile(p), 'normal', 0); g0.startGo(0, 20);
+      ok('ребейз ниже нуля → старт 0 и передаёт applyFelt', g0.rebaseStart(Math.min(60, g0.tMed() * 0.7), 1) === false && g0.cycleStartPct === 0);
+      g0.applyFelt(20, 40, 1); g0.resetLiveShift();
+      ok('resetLiveShift чистит kP и feltInCycle', g0.kP === null && g0.feltInCycle === 0); }
+    ok('сухой: граница ≤ 10.0 (112.5%)', dryThreshold(Array(6).fill({ p: 112, r: 'none' })).pct <= 112.5);
+    { const pw = newProfile(); pw.warmOffset = [0, 60, 120, 180]; for (let s2 = 1; s2 <= 8; s2++) pw.obs.push({ t: 150, goBefore: 0, s: s2, kind: 'exact' });
+      learnWarmOffset(pw, 2, 1000, 'exact', { mu: Math.log(150), gamma: 0.3 });
+      ok('warmOffset: монотонность в обе стороны', pw.warmOffset[2] < 120 && pw.warmOffset[1] <= pw.warmOffset[2] - 30 + 1e-9); }
+    { const pn = newProfile(); for (let s2 = 1; s2 <= 8; s2++) { pn.obs.push({ t: 120, goBefore: 0, s: s2, kind: 'exact', sp: 0 }); pn.obs.push({ t: 120 * remFactor(50, 1.6), goBefore: 0, s: s2, kind: 'exact', sp: 50 }); }
+      ok('нормализация по старту: T_full ≈ 120 с', near(Math.exp(fitModel(pn).mu), 120, 10)); }
+    { const p0 = { recover: 40 }; learnCool(p0, 80, 18, 20, 1, 20); ok('learnCool: цель ниже пола игнорируется', p0.recover === 40); }
     const sp = sanitizeProfile({ obs: [{ t: 'x' }], warmOffset: [1, 2], recover: 99999 });
     ok('санитайзер чинит мусор', sp.obs.length === 0 && sp.warmOffset.length === 4 && sp.recover === 600);
     return res;
@@ -1121,7 +1254,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       // v5.4: «Сухой» — порог у точки невозврата (9.5), а не 8.4 как раньше
       dryPct: Number.isFinite(dryPct) && !(r.scaleV !== 3 && dryPct < 100) ? clamp(Math.round(dryPct), 95, 112) : d.dryPct,
       dryAfter: r.dryV === 2 && [0, 1, 2, 3].includes(Number(r.dryAfter)) ? Number(r.dryAfter) : d.dryAfter, // v5.6: по умолчанию вручную
-      dryAdj: Number.isFinite(Number(r.dryAdj)) ? clamp(Math.round(Number(r.dryAdj)), -15, 15) : 0,
+      dryAdj: Number.isFinite(Number(r.dryAdj)) ? clamp(Math.round(Number(r.dryAdj)), -20, 20) : 0,
       reminderMin: [0, 15, 20, 30].includes(Number(r.reminderMin)) ? Number(r.reminderMin) : 0,
       edgeTargetOverride: r.edgeTargetOverride != null && Number.isInteger(et) && et >= 1 && et <= 10 ? et : null,
       // v5.2: «лестница» 7→4→8→5→9 — старый потолок по умолчанию 85% (7.8) поднимаем до 88% (8.0)
@@ -1247,9 +1380,9 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   const SCALE_WORD = ['', 'спокойно', 'интерес', 'первое тепло', 'комфортно', 'нарастает', 'сильно', 'очень сильно', 'подход', 'край', 'оргазм'];
   const scaleWord = (p) => SCALE_WORD[clamp(Math.floor(pctToScale(p) + 1e-6), 1, 10)];
   const dryLearned = () => M.dryThreshold(profile.dryLog, settings.dryPct);
-  const dryLimit = () => clamp(dryLearned().pct + settings.dryAdj, 92, 115);
+  const dryLimit = () => clamp(dryLearned().pct + settings.dryAdj, 92, M.DRY_MAX);
   function setDryLimit(p) { // ручная граница: сдвиг поверх выученной
-    settings.dryAdj = clamp(Math.round(p - dryLearned().pct), -15, 15); saveSettings();
+    settings.dryAdj = clamp(Math.round(p - dryLearned().pct), -20, 20); saveSettings();
     if (app.screen === 'game') { drawMarks(app.markTarget ?? null, app.markCeil ?? null); render(); }
   }
   function zoneColor(p) { return p >= 100 ? '#f43f5e' : p >= 87.5 ? '#fb923c' : p >= 62.5 ? '#fbbf24' : '#2dd4bf'; }
@@ -1400,7 +1533,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     let p = modelPct(e);
     if (app.isCal) p = Math.min(p, 99);
     if (app.stage === 'warm') p = Math.min(p, settings.warmCeiling + 2);
-    return clamp(p, 0, app.dryTry ? 112 : 105);
+    return clamp(p, 0, app.dryTry ? M.DRY_MAX : 105);
   }
   function modelPct(e) {
     const g = app.game;
@@ -1445,7 +1578,8 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     app.dozhimAt = ds > 0 && dur != null ? Math.max(3, dur - ds) : null;
     // попытка сухого: без отсечки по таймеру, ведёшь ты — «ЖМУ» на первом толчке
     app.dryTry = !app.isCal && st.stage === 'edge' && (app.dryQueued || (settings.goalDry && settings.dryAfter > 0 && g.edge >= settings.dryAfter && !app.dryCleanDone));
-    app.dryQueued = false; app.calWait = false;
+    if (app.dryTry) app.dryQueued = false; // v5.8: очередь не теряется на ступени разогрева
+    app.calWait = false;
     app.dryArmed = false;
     if (app.dryTry) { app.phaseTarget = null; app.dozhimAt = null; app.cycle.stage = 'drytry'; }
 
@@ -1494,6 +1628,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     app.phaseStart = app.activeSec;
     app.phaseTarget = app.isCal ? null : sec;
     app.readyBuffer = false;
+    app.dryTry = false; app.dryArmed = false; // v5.8: «край»/«стоп»/«сорвался» в попытке сухого не оставляют флаг
     app.restWasEdge = Boolean(isEdgeRest);
     app.coolFrom = app.pct; app.coolStart = app.activeSec;
     app.rcDone = false; closeRestCheck(); app.restN = (app.restN || 0) + 1;
@@ -1686,7 +1821,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       saveProfile(); toast('Ок, ждём ещё — запомню, что ты остываешь дольше', 2600);
       render(); return;
     }
-    if (ans === 'yes') M.learnCool(profile, app.coolFrom, app.valley, sinceCool, 0.35);
+    if (ans === 'yes') M.learnCool(profile, app.coolFrom, app.valley, sinceCool, 0.35, app.coolFloor);
     else profile.recover = clamp(profile.recover * 0.8, 5, 600);
     profile.coolConf = Math.min(20, profile.coolConf + 1);
     app.rcDone = true; saveProfile();
@@ -1705,7 +1840,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const rest = Math.max(1, app.activeSec - app.phaseStart);
     if (app.valley != null && !app.rcDone) {
       // сам сказал «Готов»: значит остыл до впадины за это время
-      M.learnCool(profile, app.coolFrom, app.valley, app.activeSec - app.coolStart, app.rcOpen ? 0.35 : 0.25);
+      M.learnCool(profile, app.coolFrom, app.valley, app.activeSec - app.coolStart, app.rcOpen ? 0.35 : 0.25, app.coolFloor);
       profile.coolConf = Math.min(20, profile.coolConf + 1); saveProfile();
     } else if (app.restWasEdge && app.valley == null) g.pressReady(rest); // калибровка: как раньше
     closeRestCheck();
@@ -1741,10 +1876,10 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       const e = app.activeSec - app.phaseStart;
       const before = shownPct(e);
       if (isCheck) logFeel(before, fPct); else if (app.cycle) app.cycle.feels++;
-      if (e < 2) { app.cycleStartPct = fPct; g.cycleStartPct = fPct; app.pct = fPct; render(); return; }
+      if (e < 2) { app.cycleStartPct = fPct; g.setStart(fPct); app.pct = fPct; render(); return; }
       // ниже старта подхода → остыл сильнее, двигаем старт; иначе — уточняем скорость (T)
       if (fPct < app.cycleStartPct + 3 && g.rebaseStart(e, fPct)) app.cycleStartPct = g.cycleStartPct;
-      else g.applyFelt(e, fPct, weight, isCheck || g.feltInCycle === 0);
+      else { app.cycleStartPct = g.cycleStartPct; g.applyFelt(e, fPct, weight, isCheck); } // v5.8: ± и ползунок — всегда ручная поправка
       app.pct = modelPct(e);
       if (app.stage === 'warm' && fPct >= settings.warmCeiling) {
         toast('Ты уже у потолка разогрева — стоп', 2400);
@@ -1825,10 +1960,12 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
       }
       if (app.phase === 'go' && app.dozhimAt !== null && e >= app.dozhimAt) { beginDozhim(); return; }
       if (app.stage === 'warm' && app.phase === 'go' && !app.preCut && app.phaseTarget !== null && app.cycle && app.cycle.target != null
-        && e >= app.phaseTarget - 7 && e > 6 && app.pct < app.cycle.target - 6 && $('feel-prompt').classList.contains('hidden')) {
+        && e >= Math.max(4, app.phaseTarget - 8) && app.pct < app.cycle.target - 6 && $('feel-prompt').classList.contains('hidden')) {
         app.preCut = true; showFeelPrompt(); // модель режет раньше цели — спросим, где ты на самом деле
       }
-      const holdCut = app.stage === 'warm' && app.preCut && !$('feel-prompt').classList.contains('hidden');
+      // v5.8: ждём ответа на сверку, только пока пессимистичный прогноз ниже 98%
+      const holdCut = app.stage === 'warm' && app.preCut && !$('feel-prompt').classList.contains('hidden')
+        && M.pctAt(e, app.game.tQuant(M.WARM_GUARD_Q), app.cycleStartPct, profile.curveK) < M.WARM_GUARD_PCT;
       if (app.phaseTarget !== null && e >= app.phaseTarget && !holdCut) { cutCycle(); return; }
     } else if (app.phase === 'stop') {
       app.pct = M.coolPct(app.coolFrom, app.coolFloor, app.activeSec - app.coolStart, profile.recover);
@@ -2042,7 +2179,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     const fs = M.feelStats(profile.feelLog);
     $('pf-feel').textContent = fs ? scErr(fs.mae) : '—';
     $('pf-feel-note').textContent = fs
-      ? `По ${fs.n} сверкам ты ${Math.abs(fs.bias) < 3 ? 'оцениваешь себя почти как модель' : fs.bias > 0 ? `обычно чувствуешь себя на ${Math.round(fs.bias)}% выше модели` : `обычно чувствуешь себя на ${Math.round(-fs.bias)}% ниже модели`}. ${profile.curveK >= 1.5 ? 'Накал у тебя резко ускоряется у края — «Близко» жми чуть раньше, чем кажется.' : 'Накал растёт довольно ровно — край предсказуемый.'}`
+      ? `По ${fs.n} сверкам ты ${Math.abs(fs.bias) < 3 ? 'оцениваешь себя почти как модель' : fs.bias > 0 ? `обычно чувствуешь себя на ${(fs.bias * 0.08).toFixed(1)} балла выше модели` : `обычно чувствуешь себя на ${(-fs.bias * 0.08).toFixed(1)} балла ниже модели`}. ${profile.curveK >= 1.5 ? 'Накал у тебя резко ускоряется у края — «Близко» жми чуть раньше, чем кажется.' : 'Накал растёт довольно ровно — край предсказуемый.'}`
       : 'Сверок пока нет. Включи «Сверку шкалы» в настройках — так учишься понимать свою шкалу.';
     const h = $('pf-hist'); h.textContent = '';
     const rows = stats.history.slice(-10).reverse();
@@ -2064,6 +2201,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     app.isCal = isCal;
     const lvl = isCal ? 'easy' : settings.difficulty;
     app.game = new M.Game(profile, lvl, settings.warmth, saveProfile);
+    { const fs0 = M.feelStats(profile.feelLog); if (fs0 && fs0.n >= 5) app.game.maePct = fs0.mae; } // v5.7: шум сверок для Калмана
     Object.assign(app, { activeSec: 0, lastSavedSec: 0, phaseStart: 0, paused: false, stealth: false, dryCatches: 0, dryTry: false, dryArmed: false, dryCleanDone: false, dryQueued: false, calWait: false,
       reminderFired: false, milestone: false, slowNext: false, cycles: [], timeline: [], feelMarks: [], lastSample: -1,
       warmDone: 0, cycle: null, beat: 0 });
@@ -2122,7 +2260,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
     $('res-gamma').textContent = fit.gamma.toFixed(2);
     const fs = M.feelStats(profile.feelLog);
     $('res-feel-note').textContent = mae != null
-      ? `В этой сессии ты ошибался в среднем на ${mae}% (всего ±${Math.round(fs.mae)}%). Цель — ±5%.`
+      ? `В этой сессии ты ошибался в среднем на ${(mae * 0.08).toFixed(1)} балла (всего ${scErr(fs.mae)}). Цель — ±0.4.`
       : 'Сверок не было — включи «Сверку шкалы», чтобы учиться читать себя.';
     drawChart(); renderCycles();
 
@@ -2323,7 +2461,7 @@ textarea{width:100%;min-height:110px;margin-top:8px;border-radius:12px;backgroun
   $('btn-adj-reset').onclick = () => {
     if (!app.game || app.phase !== 'go') return;
     app.game.resetLiveShift(); replan();
-    app.pct = modelPct(app.activeSec - app.phaseStart); render(); toast('Поправка сброшена — снова чистая модель');
+    app.pct = shownPct(app.activeSec - app.phaseStart); render(); toast('Поправка сброшена — снова чистая модель');
   };
 
   $('btn-finish').onclick = () => { if (app.game) endSession(true); };
